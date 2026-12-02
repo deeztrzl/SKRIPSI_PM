@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Manager Skripsi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f6ff;--sf:#fff;--tx:#12203d;--mu:#55658a;--ac:#2563eb;--on:#fff;--soft:#e4eeff;--bd:#d6e3fb;--ok:#16a34a;--er:#dc2626;--wr:#d97706;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--sf:#181c2e;--tx:#e8eaf6;--mu:#9aa1bd;--ac:#8b8cff;--on:#10122a;--soft:#232850;--bd:#2a2f48;--ok:#4ade80;--er:#f87171;--wr:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--sf:#181c2e;--tx:#e8eaf6;--mu:#9aa1bd;--ac:#8b8cff;--on:#10122a;--soft:#232850;--bd:#2a2f48;--ok:#4ade80;--er:#f87171;--wr:#fbbf24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:30px;line-height:1.15;margin:2px 0 6px;letter-spacing:-.02em}h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600;letter-spacing:.02em}
+p{margin:4px 0}.mu{color:var(--mu)}.er{color:var(--er)}.ok{color:var(--ok)}
+nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0 18px;padding:4px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav button{flex:1 0 auto;border:0;background:none;color:var(--mu);padding:9px 14px;border-radius:9px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--ac);color:var(--on)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:0 0 14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.grid>.card{margin:0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:10px}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ac)}.chip.l{background:color-mix(in srgb,var(--er) 15%,transparent);color:var(--er)}.chip.g{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.task{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--bd);cursor:pointer}.card>.task:first-of-type,details>.task:first-of-type{border-top:0}
+.task input{margin-top:4px;width:20px;height:20px;flex:none;accent-color:var(--ac)}.task span{flex:1}.task small{display:block;font-size:13px}
+.task.ok span{text-decoration:line-through;color:var(--mu)}
+.big .task{padding:14px 0}.big .task span{font-size:17px}
+.ic{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer;padding:0 6px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+input[type=checkbox]{width:20px;padding:0;margin:0}textarea{min-height:72px}
+.btn,.card>button,.tools button{font:inherit;font-weight:600;background:var(--ac);color:var(--on);border:0;border-radius:10px;padding:10px 16px;cursor:pointer;margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tools button{background:var(--sf);color:var(--tx);border:1px solid var(--bd);font-size:14px;font-weight:500;padding:7px 12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile b{display:block;font-size:26px;line-height:1.1}.tile span{font-size:13px;color:var(--mu)}
+.ringw{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.ringw svg{flex:none}
+.rib{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:8px 0}
+.rib b{height:28px;border-radius:5px;background:var(--bd);font-size:11px;font-weight:500;display:grid;place-items:center;color:var(--mu)}
+.rib b.d{background:var(--ok);color:#fff}.rib b.l{background:var(--er);color:#fff}.rib b.p{background:var(--soft);color:var(--ac)}.rib b.now{outline:2px solid var(--tx);outline-offset:1px}
+.pills{display:flex;gap:6px;margin-bottom:12px}.pills button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:99px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}.pills button.on{background:var(--soft);border-color:var(--ac);color:var(--ac);font-weight:600}
+details{margin:0 0 14px}summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}
+label{display:block}.foot{margin-top:28px;font-size:13px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;margin-bottom:14px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:28px 24px;margin:0 0 16px;color:#fff;background:linear-gradient(120deg,#2563eb,#6366f1 55%,#ec4899);display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;box-shadow:0 18px 40px -20px rgba(79,70,229,.7)}
+.hero:before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero>*{position:relative}.hero h1,.hero p,.hero .mu{color:#fff}.hero p.mu{opacity:.85}.hero .chip{background:rgba(255,255,255,.2);color:#fff}.hero .chip.l{background:#fff;color:#dc2626}.hero .chip.g{background:#fff;color:#15803d}
+.hero svg.art{width:200px;max-width:34vw;height:auto;filter:drop-shadow(0 12px 20px rgba(0,0,0,.25))}
+.card{border-radius:16px;box-shadow:0 1px 2px rgba(20,20,60,.05),0 10px 28px -14px rgba(20,20,60,.18)}
+.tile{background:var(--soft);border-radius:14px;padding:12px 14px}
+nav{backdrop-filter:blur(10px);box-shadow:0 8px 22px -14px rgba(20,20,60,.3)}nav button:hover{color:var(--tx)}nav button.on:hover{color:var(--on)}
+.btn:hover,.card>button:hover,.tools button:hover{filter:brightness(1.08)}
+@media(min-width:700px){main{padding-top:36px}h1{font-size:36px}.hero{padding:36px 36px}.hero h1{font-size:42px}}
+@media print{nav,.tools,.ic{display:none}body{background:#fff}}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--sf) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.top .in{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.top .brand{margin:0}
+.top nav{order:3;width:100%;position:static;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;gap:2px}
+.top nav button{flex:none;padding:8px 12px;border-radius:8px}.top nav button.on{background:var(--soft);color:var(--ac)}.top nav button.on:hover{color:var(--ac)}
+.iconbtn{margin-left:auto;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}.iconbtn:hover{background:var(--soft)}
+@media(min-width:860px){.top nav{order:0;width:auto;margin-left:8px}}
+main{max-width:960px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--sf);width:100%;max-height:88%;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)}
+@media(min-width:700px){.ov{flex-direction:row;justify-content:flex-end}.sheet{width:420px;max-height:none;height:100%;border-radius:0;padding-top:calc(24px + env(safe-area-inset-top,0px))}}
+@media print{.top,.ov{display:none}}
+.split{display:grid;gap:14px}@media(min-width:700px){.split{grid-template-columns:1.2fr 1fr}}
+.dz{display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed var(--ac);border-radius:14px;min-height:200px;padding:16px;cursor:pointer;background:var(--soft);margin:6px 0}
+#fz{display:flex;flex-direction:column;align-items:center;gap:4px;word-break:break-word}
+</style></head>
+<body><header class="top" id="hd"></header><main id="app"></main><div id="sh"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const K="skripsi-pm-v1",DAY=864e5;
+const F=["🔍 Understanding","🗂️ Data Preparation","🧠 Modeling","📊 Evaluation","🚀 Deployment","🎓 Pelaporan dan Sidang","➕ Tambahan"];
+const T=[
+[0,1,1,"Urus informed consent dan cari pemilik e-KTP yang bersedia"],
+[0,1,2,"Kaji literatur dan tetapkan kebutuhan fungsional serta non-fungsional"],
+[0,1,2,"Periksa karakteristik dan kualitas data CASIA v2"],
+[0,1,2,"Baca 2–3 skripsi MKB sebagai rujukan pola penulisan"],
+[0,3,3,"Tulis skrip praproses (OpenCV dan ELA) dengan data publik"],
+[0,3,5,"Kumpulkan 100 citra e-KTP asli, simpan lokal terenkripsi"],
+[1,5,6,"Bersihkan data, ganti nama berkas dengan kode, hapus metadata"],
+[1,6,8,"Buat 10 variasi splicing dan retouching tiap citra di Photoshop, catat posisi area edit"],
+[1,6,8,"Simpan ulang citra asli sebagai kontrol (kualitas JPEG sama, tanpa edit)"],
+[1,9,10,"Potong kartu dengan OpenCV, hitung ELA, beri label asli atau manipulasi"],
+[1,9,10,"Bagi data menjadi 5 fold berdasarkan identitas sumber, cek tidak ada kebocoran"],
+[2,6,8,"Bangun MobileNetV2 dengan CBAM (adaptasi repo resmi, 6 channel)"],
+[2,6,8,"Pra-latih model pada CASIA v2"],
+[2,10,12,"Fine-tuning 5 fold dan atur hiperparameter, simpan checkpoint"],
+[2,12,12,"Implementasi Grad-CAM"],
+[3,13,14,"Hitung accuracy, precision, recall, F1-score, FAR, FRR"],
+[3,13,14,"Uji robustness: kompresi ulang dan resize, termasuk e-KTP asli"],
+[3,13,14,"Ukur parameter, FLOPs, memori, dan waktu inferensi"],
+[3,14,14,"Putaran perbaikan bila target belum tercapai"],
+[4,14,15,"Bangun aplikasi web lokal dengan Flask (unggah, cek kualitas, hasil, heatmap)"],
+[4,15,15,"Uji black-box semua fitur aplikasi"],
+[5,1,16,"Tulis draf Bab 1–3, lalu Bab 4–5 bertahap"],
+[5,15,16,"Analisis hasil dan selesaikan naskah"],
+[5,16,16,"Siapkan jawaban sidang: alasan CRISP-DM, skema 6 channel, ambang kualitas, FAR dan data uji kecil"],
+[5,16,16,"Siapkan slide dan latihan presentasi"],
+[5,16,16,"Hapus permanen data penelitian setelah dinyatakan lulus"]];
+const RK=[
+["Informed consent molor atau responden kurang","Mulai urus di minggu 1, siapkan daftar calon responden lebih dari 100."],
+["Membuat sekitar 1.000 manipulasi di Photoshop terlalu lama","Pakai template atau actions. Bila molor, turunkan jumlah variasi per citra."],
+["ELA rusak oleh kompresi ulang","Augmentasi kompresi, kontrol disimpan ulang, status “tidak dapat dinilai”."],
+["Data uji kecil membuat FAR dan FRR tidak stabil","5-fold per identitas, laporkan variasi antar fold."],
+["Pelatihan 5 fold memakan waktu GPU","Mulai tepat waktu di minggu 10, jalankan malam hari, simpan checkpoint."],
+["6 channel kurang akurat","Konfirmasi di data validasi. Siapkan alternatif dua cabang bila waktu cukup."],
+["Kebocoran data antar fold","Cek pembagian per identitas sebelum melatih."],
+["Data identitas bocor","Penyimpanan lokal terenkripsi, tanpa cloud, hapus setelah lulus."],
+["Tulisan dinilai terlalu seperti hasil AI","Tulis dengan bahasa sendiri dan latih menjelaskan tiap kalimat secara lisan."],
+["Naskah menumpuk di akhir","Tulis bab berjalan bersama pengerjaan, jangan menunggu hasil selesai."]];
+const REF=["[1] BPJS (syarat klaim JHT): isi penulis dan tanggal terbit 2 Feb 2026","[2] BPJS (kasus Polda Jatim): isi penulis dan tanggal 7 Okt 2022","[3] Jeronymo dkk. 2017: tentukan versi jurnal atau preprint","[4] Gorle dan Guttavelli 2025: baca bagian keterbatasan ELA","[5] Wu dkk. 2022: cocokkan halaman di IEEE Xplore","[6] Baihaqi dkk. 2025: baca isi lengkap sebelum dipakai untuk klaim lain","[7] MIDV-DM: tambah volume dan nomor, cek ada tidaknya dokumen Indonesia","[8] FantasyID: cek venue resmi (IJCB 2025)","[9] EdgeDoc: cek venue resmi (ICCV Workshop 2025)","[10] Abdul-Hafiz dan Sari 2025: sitasi di bagian Kebaruan","[11] DocForgeNet: tambah nama prosiding (ICDAR) dan cek tahun","[12] MobileNetV2 (Sandler 2018)","[13] CBAM (Woo 2018): tambah nama prosiding ECCV","[14] Grad-CAM: pilih satu versi, ICCV atau IJCV","[15] Sugiyono 2019: tambah Bandung, Alfabeta, dan halaman","[16] CRISP-DM (Chapman dkk. 2000): lengkapi penulis dan penerbit","Tambahkan: CASIA v2 (Dong dkk. 2013)","Tambahkan: repo CBAM (Jongchan/attention-module)"];
+let S={start:"",done:{},at:{},extra:[],risk:{},refs:{},logs:[]},tab="hari",flt="todo",O={};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const td=()=>{const d=new Date();d.setHours(0,0,0,0);return d},iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const st=()=>S.start?new Date(S.start+"T00:00"):null;
+const due=w=>{const s=st();return s?new Date(s.getTime()+(w*7-1)*DAY):null};
+const left=x=>{const d=due(x.w);return d?Math.round((d-td())/DAY):null};
+const late=x=>!S.done[x.id]&&left(x)!==null&&left(x)<0;
+const wk=()=>S.start?Math.floor((td()-st())/(7*DAY))+1:0;
+const all=()=>T.map((t,i)=>({id:"t"+i,f:t[0],ws:t[1],w:t[2],x:t[3]})).concat(S.extra.map((t,i)=>({id:"e"+i,f:6,ws:t.w,w:t.w,x:t.x,ex:i})));
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const mt=x=>{const l=left(x),m="Minggu "+(x.ws==x.w?x.w:x.ws+"–"+x.w);return l===null?m:m+" · "+(l<0?"terlambat "+-l+" hari":l==0?"tenggat hari ini":l+" hari lagi")};
+const item=(x,del)=>`<label class="task${S.done[x.id]?" ok":""}"><input type="checkbox" ${S.done[x.id]?"checked":""} onchange="tg('${x.id}')"><span>${esc(x.x)}<small class="${late(x)?"er":"mu"}">${F[x.f]} · ${mt(x)}</small></span>${del&&x.ex!=null?`<button class="ic" aria-label="Hapus tugas" onclick="event.preventDefault();rm(${x.ex})">×</button>`:""}</label>`;
+const rib=a=>{let h="";for(let w=1;w<=16;w++){const g=a.filter(x=>x.w==w);let c="";if(g.length)c=g.every(x=>S.done[x.id])?"d":g.some(late)?"l":"p";h+=`<b class="${c}${w==wk()?" now":""}">${w}</b>`}return `<div class="rib">${h}</div><p class="mu" style="font-size:13px">Hijau selesai, merah ada yang terlambat, ungu masih berjalan. Kotak bergaris = minggu ini.</p>`};
+const startCard=()=>`<div class="card"><h2>Tanggal mulai (awal minggu 1)</h2><input type="date" value="${S.start}" onchange="S.start=this.value;save();draw()">${S.start?"":`<button class="btn" onclick="S.start=iso(td());save();draw()">Mulai hari ini</button>`}</div>`;
+const ART=`<svg class="art" viewBox="0 0 200 160" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#fde047"/><stop offset=".55" stop-color="#fb923c" stop-opacity=".9"/><stop offset="1" stop-color="#ef4444" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="80" r="74" fill="#fff" opacity=".1"/><g transform="rotate(-8 88 76)"><rect x="24" y="36" width="124" height="80" rx="10" fill="#fff"/><rect x="24" y="36" width="124" height="14" rx="10" fill="#c7d2fe"/><rect x="36" y="58" width="34" height="42" rx="6" fill="#a5b4fc"/><circle cx="53" cy="72" r="8" fill="#6366f1"/><path d="M39 100c2-12 28-12 28 0z" fill="#6366f1"/><rect x="80" y="60" width="54" height="6" rx="3" fill="#cbd5e1"/><rect x="80" y="74" width="40" height="6" rx="3" fill="#cbd5e1"/><rect x="80" y="88" width="48" height="6" rx="3" fill="#e2e8f0"/><rect x="76" y="84" width="58" height="14" rx="3" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/></g><circle cx="138" cy="96" r="30" fill="url(#hg)" opacity=".85"/><circle cx="138" cy="96" r="30" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="6"/><path d="M160 118l22 22" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="168" cy="30" r="15" fill="#22c55e"/><path d="M161 30l5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function Hari(){const a=all(),n=wk(),w=Math.min(16,Math.max(1,n)),open=a.filter(x=>!S.done[x.id]),nl=a.filter(late).length,t=iso(td());
+const dn=a.filter(x=>S.done[x.id]&&S.at[x.id]==t).length;
+const act=open.filter(x=>x.ws<=w).sort((p,q)=>p.w-q.w),foc=act.slice(0,3),rest=act.slice(3),nx=open.filter(x=>x.ws>w).sort((p,q)=>p.ws-q.ws).slice(0,3);
+const head=`<p class="mu">${new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</p><h1>${!S.start?"Mulai skripsimu":n<1?"Belum dimulai":n>16?"Lewat 16 minggu":"Minggu ke-"+n+" dari 16"}</h1><p>${S.start?(nl?`<span class="chip l">${nl} tugas terlambat</span>`:`<span class="chip g">Sesuai jadwal</span>`)+` <span class="chip">${dn} selesai hari ini</span>`:"Isi tanggal mulai supaya tenggat tiap tugas terhitung."}</p>`;
+let b="";
+if(!open.length)b=`<div class="card"><div style="font-size:48px">🎓</div><h2>Selesai</h2><p>Semua tugas sudah beres. Tinggal persiapan sidang.</p></div>`;
+else{b=foc.length?`<div class="card big"><h2>FOKUS HARI INI</h2>${foc.map(x=>item(x)).join("")}</div>`:`<div class="card"><h2>MINGGU INI</h2><p>Semua tugas yang berjalan sudah selesai. Boleh lanjut ke yang berikutnya.</p></div>`;
+if(rest.length)b+=`<div class="card"><h2>ANTRIAN LAINNYA (${rest.length})</h2>${rest.slice(0,5).map(x=>item(x)).join("")}${rest.length>5?`<p class="mu">+${rest.length-5} lagi di tab Tugas</p>`:""}</div>`;
+if(nx.length)b+=`<div class="card"><h2>MENYUSUL MINGGU DEPAN</h2>${nx.map(x=>item(x)).join("")}</div>`}
+return `<section class="hero"><div>${head}</div>${ART}</section>`+(S.start?"":startCard())+b}
+function Dash(){const a=all(),d=a.filter(x=>S.done[x.id]).length,p=Math.round(d/a.length*100),nl=a.filter(late).length,n=wk(),e=due(16),sisa=e?Math.max(0,Math.round((e-td())/DAY)):null,C=2*Math.PI*52;
+return `<section class="hero"><div><p class="mu">Ringkasan proyek</p><h1>Dashboard</h1><p>Deteksi manipulasi citra e-KTP dengan MobileNetV2 + CBAM</p></div>${ART}</section>`+startCard()+`<div class="card ringw"><svg width="130" height="130" viewBox="0 0 130 130" role="img" aria-label="Progres ${p} persen"><circle cx="65" cy="65" r="52" fill="none" stroke="var(--bd)" stroke-width="12"/><circle cx="65" cy="65" r="52" fill="none" stroke="var(--ac)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 65 65)"/><text x="65" y="73" text-anchor="middle" font-size="26" font-weight="700" fill="var(--tx)">${p}%</text></svg>
+<div class="tiles" style="flex:1;min-width:200px"><div class="tile"><b>${d}/${a.length}</b><span>Tugas selesai</span></div><div class="tile"><b class="${nl?"er":"ok"}">${nl}</b><span>Terlambat</span></div><div class="tile"><b>${n<1?"–":Math.min(n,16)}</b><span>Minggu ke (dari 16)</span></div><div class="tile"><b>${sisa===null?"–":sisa}</b><span>Hari tersisa</span></div></div></div>
+<div class="card"><h2>PETA 16 MINGGU</h2>${rib(a)}</div>
+<div class="card"><h2>PROGRES PER FASE</h2>${F.map((nm,i)=>{const g=a.filter(x=>x.f==i);if(!g.length)return"";const q=Math.round(g.filter(x=>S.done[x.id]).length/g.length*100);return `<div class="row"><span>${nm}</span><span class="mu">${q}%</span></div>${bar(q)}`}).join("")}</div>`}
+function Tugas(){const a=all();return `<div class="pills">${[["todo","Belum selesai"],["all","Semua"]].map(f=>`<button class="${flt==f[0]?"on":""}" onclick="flt='${f[0]}';draw()">${f[1]}</button>`).join("")}</div>`+F.map((nm,i)=>{const g=a.filter(x=>x.f==i);if(!g.length)return"";const v=flt=="all"?g:g.filter(x=>!S.done[x.id]),dd=g.filter(x=>S.done[x.id]).length;if(!v.length)return"";
+return `<details class="card" ${(O[i]??true)?"open":""} ontoggle="O[${i}]=this.open"><summary><span>${nm}</span><span class="mu">${dd}/${g.length}</span></summary>${v.map(x=>item(x,1)).join("")}</details>`}).join("")+`<div class="card"><h2>TAMBAH TUGAS</h2><input id="nx" placeholder="Nama tugas"><input id="nw" type="number" min="1" max="16" placeholder="Tenggat di minggu ke-"><button onclick="ad()">Tambah</button></div>`}
+const Risiko=()=>RK.map((r,i)=>`<div class="card"><b>${r[0]}</b><p class="mu">Mitigasi: ${r[1]}</p><select aria-label="Status risiko" onchange="S.risk[${i}]=this.value;save()">${["Belum dipantau","Dipantau","Teratasi"].map(o=>`<option ${S.risk[i]==o?"selected":""}>${o}</option>`).join("")}</select></div>`).join("");
+const Ref=()=>{const d=Object.values(S.refs).filter(Boolean).length;return `<div class="card"><h2>PERAPIAN REFERENSI (${d} DARI ${REF.length})</h2>${bar(Math.round(d/REF.length*100))}<p class="mu">Centang setelah dicek di sumber aslinya.</p>${REF.map((x,i)=>`<label class="task${S.refs[i]?" ok":""}"><input type="checkbox" ${S.refs[i]?"checked":""} onchange="S.refs[${i}]=this.checked;save();draw()"><span>${x}</span></label>`).join("")}</div>`};
+const KEYN="skripsi-pm-key",MB=4;let fl=null,busy=false;
+const gk=()=>{try{return localStorage.getItem(KEYN)||""}catch(e){return""}};
+const sk=v=>{try{localStorage.setItem(KEYN,v.trim())}catch(e){}};
+const setm=(t,e)=>{const m=$("#bm");if(m){m.textContent=t;m.className=e?"er":"mu"}};
+const fz=()=>fl?`<div style="font-size:34px">📄</div><b>${esc(fl.name)}</b><span class="mu">${(fl.size/1048576).toFixed(2)} MB</span><button type="button" class="ic" aria-label="Hapus file" onclick="event.preventDefault();event.stopPropagation();pick(null)">× Ganti</button>`:`<div style="font-size:34px">⬆️</div><b>Upload draft</b><span class="mu">Klik atau seret file, PDF atau DOCX, maks ${MB} MB</span>`;
+function pick(f){if(f&&f.size>MB*1048576){setm("Berkas "+(f.size/1048576).toFixed(1)+" MB, melebihi batas "+MB+" MB. Kompres dulu atau pecah per bab.",1);return}fl=f||null;$("#fz").innerHTML=fz();if(!f)$("#ff").value="";setm("")}
+const Bim=()=>`<div class="card"><h2>CATAT BIMBINGAN DAN UPLOAD DRAFT</h2><div class="split"><div><input id="bd" type="date" value="${iso(td())}"><textarea id="bn" placeholder="Catatan dari pembimbing"></textarea><textarea id="bt" placeholder="Tindak lanjut"></textarea></div><label class="dz" ondragover="event.preventDefault()" ondrop="event.preventDefault();pick(event.dataTransfer.files[0])"><div id="fz">${fz()}</div><input id="ff" type="file" hidden accept=".pdf,.doc,.docx" onchange="pick(this.files[0])"></label></div><button class="btn" id="bs" onclick="al()">Simpan dan kirim ke Telegram</button><p id="bm" class="mu"></p></div>${S.logs.map((l,i)=>`<div class="card"><div class="row" style="margin:0"><b>${esc(l.d)}</b><button class="ic" aria-label="Hapus catatan" onclick="dl(${i})">×</button></div><p>${esc(l.n)}</p><p class="mu">Tindak lanjut: ${esc(l.t)}</p>${l.f?`<p><span class="chip g">📎 ${esc(l.f)} · terkirim ke Telegram</span></p>`:""}</div>`).join("")||`<p class="mu">Belum ada catatan.</p>`}`;
+const V={hari:Hari,dash:Dash,tugas:Tugas,risiko:Risiko,ref:Ref,bim:Bim};
+let shOpen=false,rz=false;
+const th=()=>S.theme||"light";
+const sh=v=>{shOpen=!!v;rz=false;draw()};
+const rs=()=>{if(!rz){rz=true;draw();return}S={start:"",done:{},at:{},extra:[],risk:{},refs:{},logs:[],theme:S.theme};save();shOpen=false;rz=false;draw()};
+const Set=()=>`<div class="ov" onclick="if(event.target===this)sh(0)"><div class="sheet" role="dialog" aria-label="Pengaturan"><div class="row" style="margin:0 0 12px"><b style="font-size:20px">⚙️ Pengaturan</b><button class="ic" aria-label="Tutup" onclick="sh(0)">×</button></div>
+<h2>TANGGAL MULAI (AWAL MINGGU 1)</h2><input type="date" value="${S.start}" onchange="S.start=this.value;save();draw()"><button class="btn" onclick="S.start=iso(td());save();draw()">Mulai hari ini</button>
+<h2 style="margin-top:22px">TAMPILAN</h2><div class="pills"><button class="${th()=="light"?"on":""}" onclick="S.theme='light';save();draw()">☀️ Terang</button><button class="${th()=="dark"?"on":""}" onclick="S.theme='dark';save();draw()">🌙 Gelap</button></div>
+<h2 style="margin-top:10px">DATA</h2><div class="tools"><button onclick="ex()">Ekspor</button><button onclick="$('#imp').click()">Impor</button><button onclick="print()">Cetak</button><input id="imp" type="file" accept=".json" hidden onchange="im(this.files[0])"></div>
+<p class="mu" style="font-size:13px">Data tersimpan hanya di browser ini, jadi ekspor secara berkala sebagai cadangan.</p>
+<h2 style="margin-top:22px">KUNCI AKSES KIRIM KE TELEGRAM</h2><input type="password" placeholder="Sama dengan APP_PASSWORD di Vercel" value="${esc(gk())}" onchange="sk(this.value)" autocomplete="off"><p class="mu" style="font-size:13px">Disimpan hanya di browser ini.</p><h2 style="margin-top:22px">ZONA BAHAYA</h2><button class="btn" style="background:var(--er);color:#fff" onclick="rs()">${rz?"Klik sekali lagi untuk hapus semua":"Reset semua data"}</button></div></div>`;
+addEventListener("keydown",e=>{if(e.key=="Escape"&&shOpen)sh(0)});
+function draw(){const y=scrollY;document.documentElement.dataset.theme=th();
+$("#hd").innerHTML=`<div class="in"><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="var(--ac)"/><path d="M10 18l6 6 10-12" fill="none" stroke="var(--on)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skripsi<span style="color:var(--ac)">PM</span></span></div><nav>${[["hari","🎯 Hari Ini"],["dash","📈 Dashboard"],["tugas","✅ Tugas"],["risiko","⚠️ Risiko"],["ref","📚 Referensi"],["bim","💬 Bimbingan"]].map(t=>`<button class="${tab==t[0]?"on":""}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join("")}</nav><button class="iconbtn" onclick="sh(1)">⚙️ Pengaturan</button></div>`;
+$("#app").innerHTML=V[tab]()+`<p class="mu foot">Rancang bangun sistem deteksi manipulasi citra e-KTP, 16 minggu dengan CRISP-DM. Jangan memasukkan data pribadi pemilik e-KTP.</p>`;
+$("#sh").innerHTML=shOpen?Set():"";scrollTo(0,y)}
+function tg(id){S.done[id]=!S.done[id];if(S.done[id])S.at[id]=iso(td());else delete S.at[id];save();draw()}
+function rm(i){S.extra.splice(i,1);Object.keys(S.done).forEach(k=>k[0]=="e"&&delete S.done[k]);save();draw()}
+function ad(){const x=$("#nx").value.trim(),w=+$("#nw").value;if(!x||!w)return;S.extra.push({x,w:Math.min(16,Math.max(1,w))});save();draw()}
+async function al(){const n=$("#bn").value.trim();if(!n&&!fl){setm("Isi catatan atau pilih file draft.",1);return}if(busy)return;busy=true;const b=$("#bs");b.disabled=true;b.textContent="Mengirim…";const d=$("#bd").value,t=$("#bt").value.trim();
+try{const r=await fetch("/api/upload",{method:"POST",headers:{"content-type":"application/octet-stream","x-app-key":gk(),"x-filename":encodeURIComponent(fl?fl.name:""),"x-meta":encodeURIComponent(JSON.stringify({d,n:n.slice(0,1500),t:t.slice(0,500)}))},body:fl||new Blob([])});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Gagal ("+r.status+")");
+S.logs.unshift({d,n:n||"(tanpa catatan)",t:t||"Belum ada",f:fl?fl.name:""});fl=null;busy=false;save();draw()}
+catch(e){busy=false;b.disabled=false;b.textContent="Simpan dan kirim ke Telegram";setm("Gagal kirim: "+e.message,1)}}
+function dl(i){S.logs.splice(i,1);save();draw()}
+function ex(){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="skripsi-pm-"+iso(td())+".json";a.click()}catch(e){alert("Ekspor gagal")}}
+function im(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(typeof d!=="object"||!d)throw 0;S=Object.assign({start:"",done:{},at:{},extra:[],risk:{},refs:{},logs:[]},d);save();draw()}catch(e){alert("Berkas tidak valid")}};r.readAsText(f)}
+draw();
+</script></body></html>
