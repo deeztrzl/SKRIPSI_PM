@@ -1,1 +1,6 @@
-{ "name": "skripsi-pm", "private": true, "engines": { "node": ">=20" } }
+{
+  "name": "skripsi-pm",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": { "@vercel/blob": "^2.6.1" }
+}
