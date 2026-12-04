@@ -84,7 +84,7 @@
   let BF = { d: "", n: "", r: "" }, BA = {}, BO = {}, UB = "";
   const fdate = x => new Date(x + "T00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const fshort = x => new Date(x + "T00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-  const fx = l => { l.t = (l.subs || []).map(s => s.x).join("; "); l.f = (l.subs || []).map(s => s.f).filter(Boolean).join(", "); };
+  const fx = l => { l.t = (l.subs || []).map(s => s.x).join("; "); };
   function norm() {
     let ch = false, n = 0;
     S.logs.forEach(l => {
@@ -100,6 +100,7 @@
       S.rev.forEach(r => S.logs.push({ id: Date.now() + (n++), d: (r.h && r.h[0] ? r.h[0][0].slice(0, 10) : iso(td())), n: "", t: r.n, f: r.f || "", tg: true, subs: [{ x: r.n, b: r.bab || "", dl: r.dl || "", d: r.st === "Selesai", at: "", f: r.f || "", fp: r.fp || "" }] }));
       S.rev = []; ch = true;
     }
+    S.logs.forEach(l => { const sf = (l.subs || []).filter(x => x.f).pop(); if (sf) { l.f = sf.f; l.fp = sf.fp || l.fp || ""; l.subs.forEach(x => { delete x.f; delete x.fp; }); ch = true; } });
     if (ch) save();
   }
   const sesCard = (l, i) => {
@@ -112,10 +113,10 @@ ${l.tg === false ? `<p><button class="ic" style="font-size:13px;padding:0" oncli
 <div class="subs">${subs.map((s, j) => {
       const lt = s.dl && !s.d && new Date(s.dl + "T23:59") < new Date();
       const meta = [s.b, s.dl ? "tenggat " + fshort(s.dl) : "", s.d && s.at ? "selesai " + fshort(s.at) : ""].filter(Boolean).join(" · ");
-      return `<div class="sub"><label class="task${s.d ? " ok" : ""}"><input type="checkbox" ${s.d ? "checked" : ""} onchange="bnT(${i},${j})"><span>${esc(s.x)}${meta ? `<small class="${lt ? "er" : "mu"}">${esc(meta)}${lt ? " · terlambat" : ""}</small>` : ""}</span><button class="ic" aria-label="Hapus revisi" onclick="event.preventDefault();bnX(${i},${j})">${I("x")}</button></label>
-<div class="sa">${s.f ? `<span class="chip g fi">${I("clip")}${esc(s.f)}</span>` : ""}<label class="up${s.f ? " s" : ""}${UB === i + "_" + j ? " busy" : ""}">${UB === i + "_" + j ? "Mengirim…" : s.f ? I("refresh") + " Ganti hasil" : I("upload") + " Upload hasil revisi"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="bnU(${i},${j},this.files[0])"></label></div></div>`;
+      return `<div class="sub"><label class="task${s.d ? " ok" : ""}"><input type="checkbox" ${s.d ? "checked" : ""} onchange="bnT(${i},${j})"><span>${esc(s.x)}${meta ? `<small class="${lt ? "er" : "mu"}">${esc(meta)}${lt ? " · terlambat" : ""}</small>` : ""}</span><button class="ic" aria-label="Hapus revisi" onclick="event.preventDefault();bnX(${i},${j})">${I("x")}</button></label></div>`;
     }).join("")}</div>
-<div class="addr"><input placeholder="Tambah revisi baru…" aria-label="Revisi baru" value="${esc(a.x || "")}" oninput="ba(${l.id},'x',this.value)" onkeydown="if(event.key=='Enter')bnS(${i})"><select aria-label="Bab" onchange="ba(${l.id},'b',this.value)"><option value="">Bab (opsional)</option>${BAB.map(b => `<option ${a.b === b ? "selected" : ""}>${b}</option>`).join("")}</select><input type="date" aria-label="Tenggat" value="${a.dl || ""}" onchange="ba(${l.id},'dl',this.value)"><button class="btn" style="margin:0" onclick="bnS(${i})">Tambah</button></div></details>`;
+<div class="addr"><input placeholder="Tambah revisi baru…" aria-label="Revisi baru" value="${esc(a.x || "")}" oninput="ba(${l.id},'x',this.value)" onkeydown="if(event.key=='Enter')bnS(${i})"><select aria-label="Bab" onchange="ba(${l.id},'b',this.value)"><option value="">Bab (opsional)</option>${BAB.map(b => `<option ${a.b === b ? "selected" : ""}>${b}</option>`).join("")}</select><input type="date" aria-label="Tenggat" value="${a.dl || ""}" onchange="ba(${l.id},'dl',this.value)"><button class="btn" style="margin:0" onclick="bnS(${i})">Tambah</button></div>
+<div class="doc"><b>Dokumen hasil revisi</b>${l.f ? `<span class="chip g fi">${I("clip")}${esc(l.f)}</span>` : `<span class="mu">belum ada</span>`}<label class="up${l.f ? " s" : ""}${UB === String(i) ? " busy" : ""}">${UB === String(i) ? "Mengirim…" : l.f ? I("refresh") + " Ganti dokumen" : I("upload") + " Upload dokumen"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="bnU(${i},this.files[0])"></label></div></details>`;
   };
   const Bim2 = () => {
     norm();
@@ -136,11 +137,11 @@ ${l.tg === false ? `<p><button class="ic" style="font-size:13px;padding:0" oncli
   function bnT(i, j) { const l = S.logs[i], s = l.subs[j]; s.d = !s.d; s.at = s.d ? iso(td()) : ""; lg((s.d ? "Revisi selesai: " : "Revisi dibuka lagi: ") + s.x); save(); draw(); }
   function bnX(i, j) { const l = S.logs[i]; lg("Hapus revisi: " + l.subs[j].x); l.subs.splice(j, 1); fx(l); save(); draw(); }
   function bnD(i) { if (!confirm("Hapus bimbingan ini beserta semua revisinya?")) return; lg("Hapus bimbingan " + S.logs[i].d); S.logs.splice(i, 1); save(); draw(); }
-  async function bnU(i, j, f) {
+  async function bnU(i, f) {
     if (!f) return;
     if (f.size > MB * 1048576) { setm("Berkas " + (f.size / 1048576).toFixed(1) + " MB, melebihi batas " + MB + " MB. Kompres dulu atau pecah per bab.", 1); return; }
-    const l = S.logs[i], s = l.subs[j]; UB = i + "_" + j; draw();
-    try { const r = await send({ mode: "draft", d: l.d, n: "Revisi: " + s.x, name: f.name }, f); s.f = f.name; s.fp = r.path || ""; fx(l); lg("Upload hasil revisi: " + f.name); UB = ""; save(); draw(); }
+    const l = S.logs[i], n = l.subs.length, dn = l.subs.filter(s => s.d).length; UB = String(i); draw();
+    try { const r = await send({ mode: "draft", d: l.d, n: "Hasil revisi bimbingan " + l.d + " (" + dn + "/" + n + " revisi selesai)", name: f.name }, f); l.f = f.name; l.fp = r.path || ""; lg("Upload dokumen hasil revisi: " + f.name); UB = ""; save(); draw(); }
     catch (e) { UB = ""; draw(); setm("Gagal kirim: " + e.message, 1); }
   }
   Object.assign(window, { bf, ba, bo, bnAdd, bnS, bnT, bnX, bnD, bnU });
