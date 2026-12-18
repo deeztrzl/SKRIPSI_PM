@@ -277,7 +277,7 @@ return `<div class="dg"><div><div class="card" style="text-align:center"><span c
 <div class="card"><h2>APLIKASI SAAT FOKUS</h2><div class="tools"><a class="btn" href="music://" style="text-decoration:none">Apple Music</a><a class="btn" href="ms-word://" style="text-decoration:none">Word</a><a class="btn" href="googlechrome://" style="text-decoration:none">Chrome</a></div><p class="mu" style="font-size:13px">Tombol ini hanya pintasan dan bergantung pada perangkat. Untuk benar-benar membatasi, buat Focus: <b>Pengaturan → Focus → + → Custom</b>, lalu di <b>Apps yang Diizinkan</b> pilih Music, Word, dan Chrome saja.</p></div></div>
 <div class="side">${precap()}</div></div>`};
 
-const PReview=()=>{const t=pz(),c=PC(),ids=[...new Set(t.sel.map(k=>k.split(":")[0]))].filter(id=>all().some(x=>x.id==id));
+const PReview=()=>{const t=pz(),c=PC(),ids=t.sel.map(k=>k.split(":")[0]).filter((id,i,a)=>a.indexOf(id)==i&&all().some(x=>x.id==id));
 const rows=ids.map(id=>{const x=all().find(y=>y.id==id),subs=t.sel.filter(k=>k.startsWith(id+":")).map(pres).filter(Boolean);
 return (t.sel.includes(id)?`<label class="task"><input type="checkbox" ${t.rv[id]?"checked":""} onchange="prv('${id}',this.checked)"><span><b>${esc(x.x)}</b></span></label>`:`<p style="margin:12px 0 2px"><b>${esc(x.x)}</b></p>`)+subs.map(r=>`<label class="task" style="padding:7px 0 7px 32px;border-top:0"><input type="checkbox" ${t.rv[r.k]?"checked":""} onchange="prv('${r.k}',this.checked)"><span style="font-size:14px">${esc(r.lb)}</span></label>`).join("")}).join("");
 return `<div class="card"><h2>SESI SELESAI</h2><div class="tiles"><div class="tile"><b>${t.c}</b><span>Sesi fokus</span></div><div class="tile"><b>${t.c*c.w}</b><span>Menit fokus</span></div></div></div>
