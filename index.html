@@ -263,15 +263,38 @@ const syncLogTextFromSubs=l=>{
 const ensureLogSubs=l=>{
   if(!l)return false;
   let changed=false;
-  if(!l.id){l.id=uid();changed=true}
-  const m=tm(l.id);
-  // Migrasikan revisi lama jika subtask belum pernah dibuat atau masih kosong.
-  // Placeholder berarti semua revisi memang sudah dihapus, jadi jangan dipulihkan.
-  if(!Array.isArray(m.sub) || (m.sub.length===0 && String(l.t||"").trim() && String(l.t||"").trim()!=="Belum ada tindak lanjut")){
-    const parsed=parseRevLines(l.t,l.dl||"");
-    if(parsed.length){m.sub=parsed;changed=true;}
-    else if(!Array.isArray(m.sub)){m.sub=[];changed=true;}
+
+  if(!l.id){
+    l.id=uid();
+    changed=true;
   }
+
+  const m=tm(l.id);
+  const parsed=parseRevLines(l.t,l.dl||"");
+
+  if(!Array.isArray(m.sub)){
+    m.sub=parsed;
+    changed=true;
+  }else if(parsed.length>m.sub.length){
+    const old=m.sub.slice();
+    const used=new Set();
+
+    m.sub=parsed.map(p=>{
+      const i=old.findIndex((z,j)=>
+        !used.has(j)&&String(z.x||"").trim()===p.x
+      );
+
+      if(i>=0){
+        used.add(i);
+        return {...p,...old[i],x:p.x};
+      }
+
+      return p;
+    });
+
+    changed=true;
+  }
+
   return changed;
 };
 const syncRev=o=>{
@@ -619,16 +642,34 @@ function tg(id){
   lg((S.done[id]?"Selesai: ":"Dibuka lagi: ")+(t?t.x:id));save();draw();
 }
 function tgSub(tid,i){
-  const m=tm(tid),z=(m.sub||[])[i];if(!z)return;
+  const m=tm(tid);
+  const z=(m.sub||[])[i];
+
+  if(!z)return;
+
   z.d=!z.d;
-  if(z.d&&!S.done[tid]&&m.st!="doing")m.st="doing";
-  const allDone=(m.sub||[]).length>0&&(m.sub||[]).every(s=>s.d);
-  if(allDone){S.done[tid]=true;S.at[tid]=iso(td());m.st="done"}
-  else if(!z.d&&S.done[tid]){S.done[tid]=false;delete S.at[tid];m.st="doing"}
-  else if(!allDone&&!S.done[tid]&&(m.sub||[]).every(s=>!s.d)&&vfind(tid)){m.st="todo"}
+
+  const subs=m.sub||[];
+  const allDone=subs.length>0&&subs.every(s=>s.d);
+  const anyDone=subs.some(s=>s.d);
+
+  if(allDone){
+    S.done[tid]=true;
+    S.at[tid]=iso(td());
+    m.st="done";
+  }else{
+    S.done[tid]=false;
+    delete S.at[tid];
+    m.st=anyDone?"doing":"todo";
+  }
+
   vst(tid);
-  lg((z.d?"Subtask selesai: ":"Subtask dibuka: ")+(z.code?z.code+" ":"")+z.x);
-  save();draw();
+
+  lg((z.d?"Subtask selesai: ":"Subtask dibuka: ")+
+    (z.code?z.code+" ":"")+z.x);
+
+  save();
+  draw();
 }
 const ot=id=>{tsk=id;draw()};
 function tu(k,v){tm(tsk)[k]=v;if(k=="dl")vdl(tsk);lg("Ubah "+k+" tugas");save();draw()}
