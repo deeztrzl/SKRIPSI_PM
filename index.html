@@ -89,6 +89,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:top}td:nth-
 .settings-wrap{position:relative;margin-left:auto;flex:none}.iconbtn{width:40px;height:40px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:0;font:inherit;cursor:pointer;display:grid;place-items:center;flex:none}.iconbtn:hover{background:var(--soft)}.settings-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:190px;padding:6px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.16)}.settings-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;color:var(--tx);padding:10px;border-radius:8px;text-align:left;font:inherit;font-size:14px;cursor:pointer}.settings-menu button:hover{background:var(--soft)}
 @media(max-width:650px){.kb{grid-template-columns:repeat(3,minmax(82vw,1fr))}.top .in{gap:8px}.top nav{order:3}.settings-wrap{margin-left:auto}}
 td details{margin:0}td select{min-width:150px}
+button:disabled{opacity:.45;cursor:not-allowed}
 </style></head>
 <body><header class="top" id="hd"></header><div id="search-area"><input id="q" type="search" placeholder="Cari tugas, draft, referensi..." aria-label="Cari" oninput="q=this.value;dA()"></div><main id="app"></main><div id="sh"></div>
 <script>
@@ -223,24 +224,66 @@ return `<div class="card"><h2>HASIL PENCARIAN "${esc(q.trim())}" (${R.length})</
 
 /* ===== FOKUS / POMODORO ===== */
 IC.timer='<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>';
-const PC=()=>S.pc||(S.pc={w:25,b:5,l:15,n:4}),PS=()=>S.ps||(S.ps=[]),PM={w:"Fokus",b:"Istirahat",l:"Istirahat panjang"},TT=document.title;
-const pz=()=>S.pz||(S.pz={m:"w",end:0,rem:PC().w*60000,tid:"",c:0});
+const PC=()=>{const c=S.pc||(S.pc={w:25,b:5,l:15,n:4,k:4});if(!c.k)c.k=4;return c};
+const PS=()=>S.ps||(S.ps=[]),PM={w:"Fokus",b:"Istirahat",l:"Istirahat panjang"},TT=document.title;
+let OP={};
+const pz=()=>{const t=S.pz||(S.pz={});if(!t.ph){t.ph="idle";t.end=0}if(!t.m)t.m="w";if(!Array.isArray(t.sel))t.sel=[];if(!t.rv)t.rv={};if(t.c==null)t.c=0;if(t.end==null)t.end=0;if(t.rem==null)t.rem=PC().w*60000;return t};
 const plen=m=>PC()[m]*60000,prem=()=>{const t=pz();return t.end?Math.max(0,t.end-Date.now()):t.rem};
 const pfmt=ms=>{const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const fmtm=m=>m>=60?Math.floor(m/60)+" jam "+(m%60)+" menit":m+" menit";
+/* kunci pilihan: "t3" = tugas, "t3:1" = subtask ke-1 dari tugas t3 */
+const pres=k=>{const [id,i]=k.split(":"),x=all().find(y=>y.id==id);if(!x)return null;if(i==null)return{k,id,x,lb:x.x,sub:false};const z=((S.tm[id]||{}).sub||[])[+i];return z?{k,id,i:+i,x,lb:z.x,sub:true,tk:x.x}:null};
+const plab=()=>{const a=pz().sel.map(pres).filter(Boolean).map(r=>r.lb);return a.length?a[0]+(a.length>1?" +"+(a.length-1)+" lainnya":""):"Tanpa tugas"};
 function beep(){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2)}catch(e){}}
-function pgo(){const t=pz();if(t.end)return;t.end=Date.now()+t.rem;save();try{if(window.Notification&&Notification.permission=="default")Notification.requestPermission()}catch(e){}draw()}
+const pnote=m=>{try{if(window.Notification&&Notification.permission=="granted")new Notification(m)}catch(e){}};
+const pph=p=>{const t=pz();t.ph=p;save();draw()};
+function pcnt(){const t=pz(),e=$("#pcnt"),b=$("#pgo2");if(e)e.textContent=t.sel.length;if(b)b.disabled=!t.sel.length}
+function psel(k,on){const t=pz(),i=t.sel.indexOf(k);if(on&&i<0)t.sel.push(k);if(!on&&i>=0)t.sel.splice(i,1);save();pcnt()}
+function prv(k,on){pz().rv[k]=on;save()}
+function pstart(){const t=pz();if(!t.sel.length)return;t.ph="run";t.m="w";t.c=0;t.rv={};t.rem=plen("w");t.end=Date.now()+t.rem;save();try{if(window.Notification&&Notification.permission=="default")Notification.requestPermission()}catch(e){}draw()}
 function ppause(){const t=pz();if(!t.end)return;t.rem=prem();t.end=0;document.title=TT;save();draw()}
-function pmode(m){const t=pz();t.m=m;t.end=0;t.rem=plen(m);document.title=TT;save();draw()}
-function pskip(){const t=pz();t.end=0;t.m=t.m=="w"?(((t.c+1)%PC().n==0)?"l":"b"):"w";t.rem=plen(t.m);document.title=TT;save();draw()}
-function pdone(){const t=pz(),was=t.m;if(was=="w"){PS().unshift({t:new Date().toISOString(),min:PC().w,id:t.tid});t.c++;lg("Pomodoro selesai: "+((all().find(x=>x.id==t.tid)||{}).x||"tanpa tugas"));t.m=t.c%PC().n==0?"l":"b"}else t.m="w";t.end=0;t.rem=plen(t.m);document.title=TT;save();beep();try{if(window.Notification&&Notification.permission=="granted")new Notification(was=="w"?"Sesi fokus selesai. Istirahat dulu.":"Istirahat selesai. Lanjut fokus.")}catch(e){}draw()}
-function pset(k,v){v=Math.max(1,Math.min(120,+v||1));PC()[k]=v;const t=pz();if(!t.end&&k==t.m)t.rem=plen(k);save();draw()}
-setInterval(()=>{const t=pz();if(!t.end)return;const r=prem(),e=$("#pclk");if(e)e.textContent=pfmt(r);document.title=pfmt(r)+" · "+PM[t.m];if(r<=0)pdone()},500);
-const Pomo=()=>{const t=pz(),c=PC(),run=!!t.end,today=PS().filter(s=>iso(new Date(s.t))==iso(td())),mins=today.reduce((a,s)=>a+s.min,0),op=all().filter(x=>!S.done[x.id]).sort((u,v)=>u.w-v.w),nm=id=>(all().find(x=>x.id==id)||{}).x||"Tanpa tugas",pct=Math.round((1-prem()/plen(t.m))*100),dots=Array.from({length:c.n},(_,i)=>i<t.c%c.n?"●":"○").join(" ");
-return `<div class="dg"><div><div class="card" style="text-align:center"><div class="pills" style="justify-content:center">${["w","b","l"].map(m=>`<button class="${t.m==m?"on":""}" onclick="pmode('${m}')">${PM[m]}</button>`).join("")}</div><div id="pclk" style="font-size:76px;font-weight:800;letter-spacing:-.03em;line-height:1.1">${pfmt(prem())}</div>${bar(pct)}<p class="mu">${dots} · sesi ke-${t.c%c.n+1} dari ${c.n}</p><div class="tools" style="justify-content:center">${run?`<button class="btn" style="background:var(--ac);color:var(--on)" onclick="ppause()">Jeda</button>`:`<button class="btn" style="background:var(--ac);color:var(--on)" onclick="pgo()">${prem()<plen(t.m)?"Lanjut":"Mulai"}</button>`}<button onclick="pmode('${t.m}')">Ulang</button><button onclick="pskip()">Lewati</button></div></div>
-<div class="card"><h2>SEDANG DIKERJAKAN</h2><select aria-label="Tugas" onchange="pz().tid=this.value;save()"><option value="">Tanpa tugas tertentu</option>${op.map(x=>`<option value="${x.id}" ${t.tid==x.id?"selected":""}>${esc(x.x)}</option>`).join("")}</select></div>
-<div class="card"><h2>APLIKASI SAAT FOKUS</h2><div class="tools"><a class="btn" href="music://" style="text-decoration:none">Apple Music</a><a class="btn" href="ms-word://" style="text-decoration:none">Word</a><a class="btn" href="googlechrome://" style="text-decoration:none">Chrome</a></div><p class="mu" style="font-size:13px">Tombol ini hanya pintasan dan bergantung pada perangkat. Untuk benar-benar membatasi, buat Focus: <b>Pengaturan → Focus → + → Custom</b>, lalu di <b>Apps yang Diizinkan</b> pilih Music, Word, dan Chrome saja. Di Shortcuts, buat otomasi "Set Focus" supaya aktif bersamaan dengan sesi belajarmu.</p></div></div>
-<div class="side"><div class="card"><h2>HARI INI</h2><div class="tiles"><div class="tile"><b>${today.length}</b><span>Sesi</span></div><div class="tile"><b>${mins}</b><span>Menit fokus</span></div></div>${today.slice(0,6).map(s=>`<div class="row" style="margin:6px 0 0"><span style="font-size:13px">${esc(nm(s.id))}</span><span class="mu" style="font-size:13px">${fdt(s.t)}</span></div>`).join("")}</div>
-<div class="card"><h2>PENGATURAN DURASI (MENIT)</h2><label class="field-label">Fokus</label><input type="number" min="1" value="${c.w}" onchange="pset('w',this.value)"><label class="field-label">Istirahat</label><input type="number" min="1" value="${c.b}" onchange="pset('b',this.value)"><label class="field-label">Istirahat panjang</label><input type="number" min="1" value="${c.l}" onchange="pset('l',this.value)"><label class="field-label">Sesi sebelum istirahat panjang</label><input type="number" min="1" value="${c.n}" onchange="pset('n',this.value)"></div></div></div>`};
+function pgo(){const t=pz();if(t.end)return;t.end=Date.now()+t.rem;save();draw()}
+function prst(){const t=pz(),r=!!t.end;t.rem=plen(t.m);t.end=r?Date.now()+t.rem:0;save();draw()}
+function pskip(){const t=pz();if(t.m=="w")return;t.m="w";t.rem=plen("w");t.end=Date.now()+t.rem;save();draw()}
+function pend(){const t=pz();t.end=0;t.ph="review";document.title=TT;save();draw()}
+function pdone(){const t=pz(),c=PC(),was=t.m;let fin=false;
+if(was=="w"){PS().unshift({t:new Date().toISOString(),min:c.w,lb:plab()});t.c++;lg("Pomodoro selesai: "+plab());if(t.c>=c.n)fin=true;else t.m=t.c%c.k==0?"l":"b"}else t.m="w";
+if(fin){t.end=0;t.ph="review";t.rem=0;document.title=TT}else{t.rem=plen(t.m);t.end=Date.now()+t.rem}
+save();beep();pnote(fin?"Semua sesi selesai. Tinjau tugasmu.":was=="w"?"Sesi fokus selesai. Istirahat dulu.":"Istirahat selesai. Lanjut fokus.");draw()}
+function pset(k,v){v=Math.max(1,Math.min(120,Math.floor(+v)||1));PC()[k]=v;save();draw()}
+function papply(){const t=pz();let n=0;Object.keys(t.rv).filter(k=>t.rv[k]).forEach(k=>{const r=pres(k);if(!r)return;if(r.sub){const z=tm(r.id).sub[r.i];if(!z.d){z.d=true;n++;lg("Subtask selesai: "+z.x)}}else if(!S.done[r.id]){S.done[r.id]=true;S.at[r.id]=iso(td());tm(r.id).st="done";n++;lg("Selesai: "+r.lb)}});
+lg("Fokus selesai: "+t.c+" sesi, "+n+" item ditandai selesai");t.ph="idle";t.sel=[];t.rv={};t.c=0;t.end=0;document.title=TT;save();draw()}
+setInterval(()=>{const t=pz();if(t.ph!="run"||!t.end)return;const r=prem(),e=$("#pclk"),b=$("#pbar i");if(e)e.textContent=pfmt(r);if(b)b.style.width=Math.max(0,Math.min(100,Math.round((1-r/plen(t.m))*100)))+"%";document.title=pfmt(r)+" · "+PM[t.m];if(r<=0)pdone()},500);
+
+const BTN='style="background:var(--ac);color:var(--on);border:0;font-size:16px;padding:11px 26px"';
+const precap=()=>{const today=PS().filter(s=>iso(new Date(s.t))==iso(td())),mins=today.reduce((a,s)=>a+s.min,0);
+return `<div class="card"><h2>REKAP POMODORO HARI INI</h2><div class="tiles"><div class="tile"><b>${today.length}</b><span>Sesi</span></div><div class="tile"><b>${mins}</b><span>Menit fokus</span></div></div>${today.slice(0,8).map(s=>`<div class="row" style="margin:6px 0 0"><span style="font-size:13px">${esc(s.lb||((all().find(x=>x.id==s.id)||{}).x)||"Tanpa tugas")}</span><span class="mu" style="font-size:13px">${fdt(s.t)}</span></div>`).join("")||`<p class="mu" style="font-size:13px;margin-top:10px">Belum ada sesi hari ini.</p>`}</div>`};
+
+const PIdle=()=>`<div class="card" style="text-align:center;padding:32px 16px"><div style="color:var(--ac)">${I("timer",48)}</div><h1 style="font-size:26px;margin:10px 0 4px">Siap fokus?</h1><p class="mu">Pilih tugas, atur timer, lalu mulai.</p><button class="btn" ${BTN} onclick="pph('setup')">Mulai</button></div>`+precap();
+
+const PSetup=()=>{const t=pz(),c=PC(),a=all().filter(x=>!S.done[x.id]).sort((u,v)=>u.w-v.w||u.ws-v.ws);
+let m=c.n*c.w;for(let i=1;i<c.n;i++)m+=i%c.k==0?c.l:c.b;
+const grp=F.map((nm,i)=>{const g=a.filter(x=>x.f==i);if(!g.length)return"";
+return `<details class="card" ${(OP[i]??true)?"open":""} ontoggle="OP[${i}]=this.open"><summary><span>${fn(i)}</span><span class="mu">${g.length} tugas</span></summary>${g.map(x=>{const subs=((S.tm[x.id]||{}).sub||[]).map((z,j)=>({z,j})).filter(o=>!o.z.d);
+return `<label class="task"><input type="checkbox" ${t.sel.includes(x.id)?"checked":""} onchange="psel('${x.id}',this.checked)"><span><b>${esc(x.x)}</b><small class="${late(x)?"er":"mu"}">${mt(x)}</small></span></label>`+subs.map(o=>`<label class="task" style="padding:7px 0 7px 32px;border-top:0"><input type="checkbox" ${t.sel.includes(x.id+":"+o.j)?"checked":""} onchange="psel('${x.id}:${o.j}',this.checked)"><span style="font-size:14px">${esc(o.z.x)}</span></label>`).join("")}).join("")}</details>`}).join("");
+const inp=(k,l)=>`<div><label class="field-label">${l}</label><input type="number" min="1" max="120" value="${c[k]}" onchange="pset('${k}',this.value)"></div>`;
+return `<div class="card"><h2>LANGKAH 1: PILIH TUGAS DAN SUBTASK</h2><p class="mu">Terpilih: <b id="pcnt">${t.sel.length}</b>. Subtask bisa ditambah lewat ikon pensil di tab Tugas.</p></div>${grp||`<div class="card"><p class="mu">Semua tugas sudah selesai.</p></div>`}
+<div class="card"><h2>LANGKAH 2: ATUR TIMER</h2><div class="gf">${inp("w","Fokus (menit)")}${inp("b","Istirahat (menit)")}${inp("l","Istirahat panjang (menit)")}${inp("n","Jumlah sesi fokus")}${inp("k","Istirahat panjang tiap … sesi")}</div><p class="mu" style="font-size:13px;margin-top:10px">Perkiraan total ${fmtm(m)} untuk ${c.n} sesi fokus.</p></div>
+<div class="tools" style="margin-bottom:14px"><button id="pgo2" ${BTN} onclick="pstart()" ${t.sel.length?"":"disabled"}>Mulai</button><button onclick="pph('idle')">Batal</button></div>`};
+
+const PRun=()=>{const t=pz(),c=PC(),run=!!t.end,sel=t.sel.map(pres).filter(Boolean),pct=Math.max(0,Math.min(100,Math.round((1-prem()/plen(t.m))*100))),dots=Array.from({length:c.n},(_,i)=>i<t.c?"●":"○").join(" ");
+return `<div class="dg"><div><div class="card" style="text-align:center"><span class="chip">${PM[t.m]}</span><div id="pclk" style="font-size:76px;font-weight:800;letter-spacing:-.03em;line-height:1.1">${pfmt(prem())}</div><div id="pbar">${bar(pct)}</div><p class="mu">${dots}</p><p class="mu">Sesi fokus ke-${Math.min(t.c+1,c.n)} dari ${c.n}</p><div class="tools" style="justify-content:center">${run?`<button ${BTN} onclick="ppause()">Jeda</button>`:`<button ${BTN} onclick="pgo()">Lanjut</button>`}<button onclick="prst()">Ulang</button>${t.m!="w"?`<button onclick="pskip()">Lewati istirahat</button>`:""}<button onclick="pend()">Akhiri dan tinjau</button></div></div>
+<div class="card"><h2>SEDANG DIKERJAKAN</h2>${sel.map(r=>`<div style="padding:6px 0;border-top:1px solid var(--bd)">${r.sub?`<small class="mu" style="display:block">${esc(r.tk)}</small>`:""}<span>${esc(r.lb)}</span></div>`).join("")||`<p class="mu">Tidak ada tugas dipilih.</p>`}</div>
+<div class="card"><h2>APLIKASI SAAT FOKUS</h2><div class="tools"><a class="btn" href="music://" style="text-decoration:none">Apple Music</a><a class="btn" href="ms-word://" style="text-decoration:none">Word</a><a class="btn" href="googlechrome://" style="text-decoration:none">Chrome</a></div><p class="mu" style="font-size:13px">Tombol ini hanya pintasan dan bergantung pada perangkat. Untuk benar-benar membatasi, buat Focus: <b>Pengaturan → Focus → + → Custom</b>, lalu di <b>Apps yang Diizinkan</b> pilih Music, Word, dan Chrome saja.</p></div></div>
+<div class="side">${precap()}</div></div>`};
+
+const PReview=()=>{const t=pz(),c=PC(),ids=[...new Set(t.sel.map(k=>k.split(":")[0]))].filter(id=>all().some(x=>x.id==id));
+const rows=ids.map(id=>{const x=all().find(y=>y.id==id),subs=t.sel.filter(k=>k.startsWith(id+":")).map(pres).filter(Boolean);
+return (t.sel.includes(id)?`<label class="task"><input type="checkbox" ${t.rv[id]?"checked":""} onchange="prv('${id}',this.checked)"><span><b>${esc(x.x)}</b></span></label>`:`<p style="margin:12px 0 2px"><b>${esc(x.x)}</b></p>`)+subs.map(r=>`<label class="task" style="padding:7px 0 7px 32px;border-top:0"><input type="checkbox" ${t.rv[r.k]?"checked":""} onchange="prv('${r.k}',this.checked)"><span style="font-size:14px">${esc(r.lb)}</span></label>`).join("")}).join("");
+return `<div class="card"><h2>SESI SELESAI</h2><div class="tiles"><div class="tile"><b>${t.c}</b><span>Sesi fokus</span></div><div class="tile"><b>${t.c*c.w}</b><span>Menit fokus</span></div></div></div>
+<div class="card"><h2>KONFIRMASI: MANA YANG SUDAH SELESAI?</h2><p class="mu">Centang yang sudah selesai. Yang tidak dicentang tetap berstatus belum selesai.</p>${rows||`<p class="mu">Tidak ada tugas dipilih.</p>`}<button class="btn" style="margin-top:14px" onclick="papply()">Simpan hasil</button></div>`};
+
+const Pomo=()=>({idle:PIdle,setup:PSetup,run:PRun,review:PReview}[pz().ph]||PIdle)();
 /* ===== AKHIR FOKUS ===== */
 
 const V={pomo:Pomo,dash:Dash,tugas:Tugas,riset:()=>PL("rv",rv,[["ex","Eksperimen"],["cmp","Perbandingan Model"]])+(rv=="cmp"?Cmp():Grid(rv)),risiko:Risiko,ref:Ref,bim:Bim,aktif:Akt};
