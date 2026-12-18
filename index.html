@@ -297,6 +297,30 @@ const ensureLogSubs=l=>{
 
   return changed;
 };
+/* Migrasi format lama: log dengan field "subs" -> tm(id).sub */
+const migrateLogs=()=>{
+  let c=0;
+  (S.logs||[]).forEach(l=>{
+    if(!l.id){l.id=uid();c=1}
+    if(Array.isArray(l.subs)){
+      const m=tm(l.id),old=Array.isArray(m.sub)?m.sub:[];
+      if(l.subs.length>old.length){
+        m.sub=l.subs.map((z,i)=>({...z,code:"R"+(i+1),x:z.x,d:!!z.d,ds:z.ds||"",dl:z.dl||l.dl||""}));
+      }
+      delete l.subs;c=1;
+    }
+  });
+  return c;
+};
+/* Normalisasi satu kali di pintu masuk data (startup, impor, sinkron). Render tidak mengubah data. */
+const fixLogs=()=>{
+  let c=migrateLogs()?1:0;
+  (S.logs||[]).forEach(l=>{
+    if(ensureLogSubs(l))c=1;
+    syncLogTextFromSubs(l);
+  });
+  return c;
+};
 const syncRev=o=>{
   if(!o)return;
   if(!o.id){o.id=uid();save()}
@@ -306,6 +330,8 @@ const syncRev=o=>{
   m.st=u=="Selesai"?"done":u=="Dikerjakan"?"doing":"todo";
   if(o.dl!==undefined)m.dl=o.dl||"";
 };
+/* Untuk log: l.st hanya cermin. Status task (S.done / tm.st) menang bila sudah ada. */
+const syncLogsInit=()=>{(S.logs||[]).forEach(l=>{const m=S.tm[l.id];if(!m||m.st===undefined)syncRev(l)})};
 const rvt=()=>{
   const r=[],pb=pBimId(),pe=pExtraId();
   S.logs.forEach(l=>{
@@ -338,7 +364,7 @@ const all=()=>{
   });
   return base.concat(ext).concat(rvt());
 };
-(()=>{let c=0;(S.logs||[]).forEach(l=>{if(ensureLogSubs(l))c=1;syncRev(l)});(S.rev||[]).forEach(o=>{if(!o.id){o.id=uid();c=1}syncRev(o)});if(c)save()})();
+(()=>{let c=0;if(fixLogs())c=1;syncLogsInit();(S.rev||[]).forEach(o=>{if(!o.id){o.id=uid();c=1}syncRev(o)});if(c)save()})();
 
 function vst(id){
   const o=vfind(id);if(!o)return;
@@ -346,6 +372,25 @@ function vst(id){
   if(n!=c&&!(n=="Belum dikerjakan"&&c=="Perlu revisi ulang")){(o.h=o.h||[]).push([new Date().toISOString(),"Status: "+c+" menjadi "+n]);o.st=n}
 }
 function vdl(id){const o=vfind(id);if(o)o.dl=tm(id).dl||""}
+
+/* ===== Status task dihitung dari subtask (satu sumber kebenaran) ===== */
+const syncFromSubs=id=>{
+  const m=tm(id),s=m.sub||[];if(!s.length)return;
+  const dn=s.filter(z=>z.d).length;
+  if(dn===s.length){S.done[id]=true;S.at[id]=S.at[id]||iso(td());m.st="done"}
+  else{S.done[id]=false;delete S.at[id];m.st=dn?"doing":(m.st==="doing"?"doing":"todo")}
+  vst(id);
+};
+/* Set status task; subtask ikut menyesuaikan. Tanpa save/draw. */
+const setStatus=(id,stVal)=>{
+  const m=tm(id),s=m.sub||[];
+  if(stVal==="done"){s.forEach(z=>z.d=true);S.done[id]=true;S.at[id]=iso(td());m.st="done"}
+  else if(stVal==="doing"){
+    if(s.length&&s.every(z=>z.d))s[s.length-1].d=false;
+    S.done[id]=false;delete S.at[id];m.st="doing";
+  }else{s.forEach(z=>z.d=false);S.done[id]=false;delete S.at[id];m.st="todo"}
+  vst(id);
+};
 const left=x=>{const m=S.tm[x.id],dlStr=(m&&m.dl!==undefined?m.dl:x.dl)||"",d=dlStr?parseD(dlStr):due(x.w);return d?Math.round((d-td())/DAY):null};
 const effDl=x=>{const m=S.tm[x.id];return(m&&m.dl!==undefined?m.dl:x.dl)||""};
 const late=x=>!S.done[x.id]&&left(x)!==null&&left(x)<0;
@@ -552,7 +597,6 @@ const setm=(t,e)=>{const m=$("#bm");if(m){m.textContent=t;m.className=e?"er":"mu
 const Bim=()=>{
   const sortedLogs=S.logs.map((l,i)=>({l,i})).sort((a,b)=>String(b.l.d||"").localeCompare(String(a.l.d||"")));
   const cards=sortedLogs.map(({l,i})=>{
-    ensureLogSubs(l);
     const m=tm(l.id),subs=m.sub||[],doneCnt=subs.filter(z=>z.d).length,pct=subs.length?Math.round(doneCnt/subs.length*100):(S.done[l.id]?100:0);
     const st=S.done[l.id]?"Selesai":(m.st==="doing"?"Dikerjakan":(l.st==="Perlu revisi ulang"?"Perlu revisi ulang":"Belum dikerjakan"));
     return `<div class="bim-card">
@@ -630,44 +674,23 @@ const Cari=()=>{
 
 /* Task detail drawer */
 function mv(id,stVal){
-  const m=tm(id);m.st=stVal;S.done[id]=stVal=="done";vst(id);
-  if(stVal=="done")S.at[id]=iso(td());else delete S.at[id];
+  setStatus(id,stVal);
   const t=all().find(x=>x.id==id);
   lg("Tugas ke "+KS.find(k=>k[0]==stVal)[1]+": "+(t?t.x:id));save();draw();
 }
 function tg(id){
-  S.done[id]=!S.done[id];const m=tm(id);
-  if(S.done[id]){S.at[id]=iso(td());m.st="done"}else{delete S.at[id];if(m.st=="done")m.st="todo"}
-  vst(id);const t=all().find(x=>x.id==id);
-  lg((S.done[id]?"Selesai: ":"Dibuka lagi: ")+(t?t.x:id));save();draw();
+  const toDone=!S.done[id];
+  setStatus(id,toDone?"done":"todo");
+  const t=all().find(x=>x.id==id);
+  lg((toDone?"Selesai: ":"Dibuka lagi: ")+(t?t.x:id));save();draw();
 }
 function tgSub(tid,i){
   const m=tm(tid);
   const z=(m.sub||[])[i];
-
   if(!z)return;
-
   z.d=!z.d;
-
-  const subs=m.sub||[];
-  const allDone=subs.length>0&&subs.every(s=>s.d);
-  const anyDone=subs.some(s=>s.d);
-
-  if(allDone){
-    S.done[tid]=true;
-    S.at[tid]=iso(td());
-    m.st="done";
-  }else{
-    S.done[tid]=false;
-    delete S.at[tid];
-    m.st=anyDone?"doing":"todo";
-  }
-
-  vst(tid);
-
-  lg((z.d?"Subtask selesai: ":"Subtask dibuka: ")+
-    (z.code?z.code+" ":"")+z.x);
-
+  syncFromSubs(tid);
+  lg((z.d?"Subtask selesai: ":"Subtask dibuka: ")+(z.code?z.code+" ":"")+z.x);
   save();
   draw();
 }
@@ -679,13 +702,15 @@ function sa(){
   const m=tm(tsk),logObj=S.logs.find(l=>l.id==tsk);
   const sub={code:logObj?"R"+((m.sub||[]).length+1):"",x:v,d:false,ds:"",dl:dl||(logObj?logObj.dl||"":"")};
   (m.sub=m.sub||[]).push(sub);
-  if(logObj){syncLogTextFromSubs(logObj);if(S.done[tsk]){S.done[tsk]=false;delete S.at[tsk];m.st="doing";vst(tsk)}}
+  if(logObj)syncLogTextFromSubs(logObj);
+  syncFromSubs(tsk);
   lg("Tambah subtask: "+v);save();draw();
 }
 const tr=i=>{
   const m=tm(tsk),z=m.sub[i];if(z)lg("Hapus subtask: "+z.x);m.sub.splice(i,1);
   const logObj=S.logs.find(l=>l.id==tsk);
   if(logObj){renumberRevSubs(m.sub);syncLogTextFromSubs(logObj)}
+  syncFromSubs(tsk);
   save();draw();
 };
 function addRevSub(logId){
@@ -696,7 +721,7 @@ function addRevSub(logId){
   const m=tm(logId),dl=(del&&del.value)||l.dl||"";
   m.sub.push({code:"R"+(m.sub.length+1),x:v,d:false,ds:"",dl});
   syncLogTextFromSubs(l);
-  if(S.done[logId]){S.done[logId]=false;delete S.at[logId];m.st="doing";vst(logId)}
+  syncFromSubs(logId);
   (l.h=l.h||[]).push([new Date().toISOString(),"Tambah revisi: "+v]);
   lg("Tambah revisi "+bimTitle(l)+": "+v);save();draw();
 }
@@ -704,8 +729,7 @@ function delRevSub(logId,i){
   const l=S.logs.find(o=>o.id==logId);if(!l)return;
   const m=tm(logId),z=(m.sub||[])[i];if(!z)return;
   m.sub.splice(i,1);renumberRevSubs(m.sub);syncLogTextFromSubs(l);
-  const allDone=m.sub.length>0&&m.sub.every(s=>s.d);
-  if(allDone){S.done[logId]=true;S.at[logId]=iso(td());m.st="done";vst(logId)}
+  syncFromSubs(logId);
   lg("Hapus revisi: "+z.x);save();draw();
 }
 const TS=()=>{
@@ -768,8 +792,8 @@ function papply(){
   const t=pz();let n=0;
   Object.keys(t.rv).filter(k=>t.rv[k]).forEach(k=>{
     const r=pres(k);if(!r)return;
-    if(r.sub){const z=tm(r.id).sub[r.i];if(!z.d){z.d=true;n++;lg("Subtask selesai: "+r.lb)}}
-    else if(!S.done[r.id]){S.done[r.id]=true;S.at[r.id]=iso(td());tm(r.id).st="done";vst(r.id);n++;lg("Selesai: "+r.lb)}
+    if(r.sub){const z=tm(r.id).sub[r.i];if(!z.d){z.d=true;syncFromSubs(r.id);n++;lg("Subtask selesai: "+r.lb)}}
+    else if(!S.done[r.id]){setStatus(r.id,"done");n++;lg("Selesai: "+r.lb)}
   });
   lg("Fokus selesai: "+t.c+" sesi, "+n+" item ditandai selesai");
   t.ph="idle";t.sel=[];t.rv={};t.c=0;t.end=0;document.title=TT;save();draw();
@@ -891,11 +915,18 @@ async function al(){
   try{await send({mode:"note",d:row.d,n:(row.bab?row.bab+" — ":"")+row.n,t:row.t+(row.dl?" | Deadline: "+row.dl:"")})}
   catch(e){row.tg=false;save();draw();setm("Catatan tersimpan, tapi gagal kirim ke Telegram: "+e.message,1)}
 }
-function ls(i,v){const l=S.logs[i];l.h=l.h||[];l.h.push([new Date().toISOString(),"Status: "+(l.st||"Belum dikerjakan")+" menjadi "+v]);l.st=v;syncRev(l);lg("Status revisi "+(l.bab||"umum")+": "+v);save();draw()}
-function rst(i,v){const r=S.rev[i];r.h.push([new Date().toISOString(),"Status: "+r.st+" menjadi "+v]);r.st=v;syncRev(r);lg(r.bab+": "+v);save();draw()}
+/* Status bimbingan = status task yang sama. l.st hanya cermin (plus nilai "Perlu revisi ulang"). */
+function ls(i,v){
+  const l=S.logs[i];if(!l)return;
+  const target=v==="Selesai"?"done":v==="Dikerjakan"?"doing":"todo";
+  setStatus(l.id,target);
+  if(v==="Perlu revisi ulang"&&l.st!==v){(l.h=l.h||[]).push([new Date().toISOString(),"Status: "+(l.st||"Belum dikerjakan")+" menjadi "+v]);l.st=v}
+  lg("Status revisi "+(l.bab||"umum")+": "+v);save();draw();
+}
+function rst(i,v){const r=S.rev[i];r.h=r.h||[];r.h.push([new Date().toISOString(),"Status: "+(r.st||"Belum dikerjakan")+" menjadi "+v]);r.st=v;syncRev(r);lg(r.bab+": "+v);save();draw()}
 async function rt(i){const l=S.logs[i];try{await send({mode:"note",d:l.d,n:(l.bab?l.bab+" — ":"")+l.n,t:l.t+(l.dl?" | Deadline: "+l.dl:"")});l.tg=true;save();draw()}catch(e){setm("Gagal kirim: "+e.message,1)}}
 async function up(i,f){if(!f)return;if(f.size>MB*1048576){setm("Berkas "+(f.size/1048576).toFixed(1)+" MB, melebihi batas "+MB+" MB. Kompres dulu atau pecah per bab.",1);return}const l=S.logs[i];UP=i;draw();try{await send({mode:"draft",d:l.d,n:l.n,name:f.name},f);l.f=f.name;UP=-1;lg("Upload draft: "+f.name);save();draw()}catch(e){UP=-1;draw();setm("Gagal kirim draft: "+e.message,1)}}
-async function ru(i,f){if(!f)return;if(f.size>MB*1048576){setm("Berkas melebihi "+MB+" MB.",1);return}const r=S.rev[i];UR=i;draw();try{await send({mode:"draft",d:iso(td()),n:"Hasil revisi "+r.bab+": "+r.n,name:f.name},f);r.f=f.name;r.h.push([new Date().toISOString(),"Lampiran: "+f.name]);lg("Lampiran revisi "+r.bab+": "+f.name);UR=-1;save();draw()}catch(e){UR=-1;draw();setm("Gagal kirim: "+e.message,1)}}
+async function ru(i,f){if(!f)return;if(f.size>MB*1048576){setm("Berkas melebihi "+MB+" MB.",1);return}const r=S.rev[i];UR=i;draw();try{await send({mode:"draft",d:iso(td()),n:"Hasil revisi "+r.bab+": "+r.n,name:f.name},f);r.f=f.name;(r.h=r.h||[]).push([new Date().toISOString(),"Lampiran: "+f.name]);lg("Lampiran revisi "+r.bab+": "+f.name);UR=-1;save();draw()}catch(e){UR=-1;draw();setm("Gagal kirim: "+e.message,1)}}
 function cleanId(id){if(!id)return;if(tsk==id)tsk=null;delete S.done[id];delete S.at[id];delete S.tm[id]}
 function dl(i){const l=S.logs[i];if(l)cleanId(l.id);S.logs.splice(i,1);lg("Hapus bimbingan "+(l?l.d:""));save();draw()}
 function rx(i){const r=S.rev[i];if(r)cleanId(r.id);S.rev.splice(i,1);lg("Hapus revisi "+(r?r.bab:""));save();draw()}
@@ -910,7 +941,8 @@ function ex(){
 function applyStateJson(data){
   if(!data||typeof data!=="object")return false;
   S=normState(data);
-  (S.logs||[]).forEach(l=>{ensureLogSubs(l);syncRev(l)});
+  fixLogs();
+  syncLogsInit();
   (S.rev||[]).forEach(syncRev);
   save();draw();return true;
 }
@@ -938,7 +970,7 @@ async function loadStateFile(force){
 }
 addEventListener("storage",e=>{
   if(e.key===K&&e.newValue){
-    try{const next=normState(JSON.parse(e.newValue));if((next.updated||0)>(S.updated||0)){S=next;draw()}}catch(err){}
+    try{const next=normState(JSON.parse(e.newValue));if((next.updated||0)>(S.updated||0)){S=next;if(fixLogs())save();draw()}}catch(err){}
   }
 });
 
