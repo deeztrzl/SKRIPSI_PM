@@ -114,6 +114,18 @@ td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:top}td:nth-
 @media(max-width:650px){.kb{grid-template-columns:repeat(3,minmax(84vw,1fr))}.sub-add{grid-template-columns:1fr}.sublist{margin-left:10px}}
 td details{margin:0}td select{min-width:150px}
 button:disabled{opacity:.45;cursor:not-allowed}
+.bim-card{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--sf)}
+.bim-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.bim-head-left{min-width:0;flex:1}
+.bim-title{font-size:16px;font-weight:700;cursor:pointer}.bim-title:hover{color:var(--ac)}
+.bim-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bim-controls select{width:auto;min-width:155px;margin:0;padding:6px 10px;font-size:13px}
+.bim-revs{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.bim-revs .task{padding:7px 0;font-size:14px}
+.bim-add{display:grid;grid-template-columns:1fr 145px auto;gap:8px;align-items:center;margin-top:8px}
+.bim-add input{margin:0;padding:7px 10px;font-size:13.5px}
+.bim-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+@media(max-width:650px){.bim-add{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header class="top" id="hd"></header>
@@ -229,9 +241,36 @@ const phases=()=>S.phases.length?S.phases:DEFAULT_PHASES;
 const pinfo=id=>phases().find(p=>p.id==id)||{id,code:"FASE",name:"Lainnya",icon:"clipboard"};
 const fn=id=>{const p=pinfo(id);return `<span class="fi">${I(p.icon||"clipboard")}${esc(p.name)}</span>`};
 const pExtraId=()=>phases().some(p=>p.id==9)?9:(phases()[phases().length-1]?.id??0);
+const pBimId=()=>{const b=phases().find(p=>p.code==="BIMBINGAN"||p.id==10);return b?b.id:pExtraId()};
 
 const tm=id=>S.tm[id]||(S.tm[id]={});
 const vfind=id=>S.logs.concat(S.rev).find(o=>o.id==id);
+const bimTitle=l=>"Bimbingan "+(l.d?fmtD(l.d,true):"Tanpa tanggal")+(l.bab?" · "+l.bab:"");
+const parseRevLines=(txt,defaultDl)=>{
+  return String(txt||"").split(/\r?\n/).map(s=>s.trim().replace(/^([-*•]|\d+[.)])\s*/,"").trim())
+    .filter(s=>s&&s!=="Belum ada tindak lanjut")
+    .map((x,i)=>({code:"R"+(i+1),x,d:false,ds:"",dl:defaultDl||""}));
+};
+const renumberRevSubs=subs=>{
+  let n=1;
+  (subs||[]).forEach(z=>{if(/^R\d+$/.test(z.code||"")||!z.code){z.code="R"+n;n++}else n++});
+};
+const syncLogTextFromSubs=l=>{
+  if(!l)return;
+  const subs=(tm(l.id).sub||[]);
+  l.t=subs.length?subs.map((z,i)=>(i+1)+". "+z.x).join("\n"):"Belum ada tindak lanjut";
+};
+const ensureLogSubs=l=>{
+  if(!l)return false;
+  let changed=false;
+  if(!l.id){l.id=uid();changed=true}
+  const m=tm(l.id);
+  if(!Array.isArray(m.sub)){
+    m.sub=parseRevLines(l.t,l.dl||"");
+    changed=true;
+  }
+  return changed;
+};
 const syncRev=o=>{
   if(!o)return;
   if(!o.id){o.id=uid();save()}
@@ -239,17 +278,27 @@ const syncRev=o=>{
   S.done[id]=u=="Selesai";
   if(u!="Selesai")delete S.at[id];
   m.st=u=="Selesai"?"done":u=="Dikerjakan"?"doing":"todo";
-  m.dl=o.dl||"";
+  if(o.dl!==undefined)m.dl=o.dl||"";
 };
 const rvt=()=>{
-  const r=[];
-  S.logs.forEach(l=>{if(l.t&&l.t!="Belum ada tindak lanjut")r.push({o:l,x:"Revisi"+(l.bab?" "+l.bab:"")+": "+l.t})});
-  S.rev.forEach(o=>r.push({o,x:"Revisi "+o.bab+": "+(o.n||"")}));
-  const pf=pExtraId();
-  return r.map(({o,x})=>{
-    const id=o.id||"",u=o.st||"Belum dikerjakan",w=wkOf(o.dl||o.d);
-    return{id,f:pf,ws:w,w,x,dl:o.dl||"",code:"REV",desc:"",out:"",rv:1,stOverride:u}
-  }).filter(x=>x.id);
+  const r=[],pb=pBimId(),pe=pExtraId();
+  S.logs.forEach(l=>{
+    if(!l.id)return;
+    const dl=l.dl||l.d||"",w=wkOf(dl);
+    r.push({
+      id:l.id,f:pb,ws:w,w,x:bimTitle(l),dl:l.dl||"",
+      code:"BIM",desc:l.n||"",out:l.f?"Lampiran: "+l.f:"",rv:1,stOverride:l.st||"Belum dikerjakan"
+    });
+  });
+  S.rev.forEach(o=>{
+    if(!o.id)return;
+    const w=wkOf(o.dl||o.d);
+    r.push({
+      id:o.id,f:pe,ws:w,w,x:"Revisi "+o.bab+": "+(o.n||""),dl:o.dl||"",
+      code:"REV",desc:"",out:o.f?"Lampiran: "+o.f:"",rv:1,stOverride:o.st||"Belum dikerjakan"
+    });
+  });
+  return r;
 };
 const all=()=>{
   const base=(S.tasks||[]).map(t=>({
@@ -263,7 +312,7 @@ const all=()=>{
   });
   return base.concat(ext).concat(rvt());
 };
-(()=>{let c=0;(S.logs||[]).concat(S.rev||[]).forEach(o=>{if(!o.id){o.id=uid();c=1}syncRev(o)});if(c)save()})();
+(()=>{let c=0;(S.logs||[]).forEach(l=>{if(ensureLogSubs(l))c=1;syncRev(l)});(S.rev||[]).forEach(o=>{if(!o.id){o.id=uid();c=1}syncRev(o)});if(c)save()})();
 
 function vst(id){
   const o=vfind(id);if(!o)return;
@@ -474,8 +523,54 @@ const gk=()=>{try{return localStorage.getItem(KEYN)||""}catch(e){return""}};
 const sk=v=>{try{localStorage.setItem(KEYN,v.trim())}catch(e){}};
 const setm=(t,e)=>{const m=$("#bm");if(m){m.textContent=t;m.className=e?"er":"mu"}};
 
-const Bim=()=>`<div class="card"><h2>TAMBAH CATATAN BIMBINGAN & REVISI</h2><div class="split"><div><label class="field-label" for="bd">Tanggal bimbingan</label><input id="bd" type="date" value="${iso(td())}"><label class="field-label" for="bb">Bab yang dibahas</label><select id="bb"><option value="">Umum / tidak terkait bab tertentu</option>${BAB.map(b=>`<option>${b}</option>`).join("")}</select><label class="field-label" for="bdeadline">Deadline revisi (opsional)</label><input id="bdeadline" type="date"><label class="field-label" for="bn">Catatan atau arahan pembimbing</label><textarea id="bn" placeholder="Tuliskan catatan atau arahan dari pembimbing"></textarea></div><div><label class="field-label" for="bt">Tindak lanjut / revisi yang perlu dikerjakan</label><textarea id="bt" placeholder="Tuliskan revisi atau tindak lanjut yang perlu dikerjakan" style="min-height:180px"></textarea><p class="mu" style="font-size:13px">Pilih bab dan deadline jika ada revisi spesifik. Unggah hasil revisi setelah selesai.</p></div></div><button class="btn" onclick="al()">Simpan catatan bimbingan</button><p id="bm" class="mu">Catatan bimbingan dan revisi tersimpan dalam satu riwayat.</p></div>
-<div class="card"><h2>RIWAYAT BIMBINGAN & REVISI (${S.logs.length+S.rev.length})</h2>${(S.logs.length||S.rev.length)?`<div class="tw"><table><thead><tr><th>Tanggal</th><th>Bab</th><th>Catatan bimbingan</th><th>Tindak lanjut / revisi</th><th>Deadline</th><th>Status</th><th>Dokumen</th><th></th></tr></thead><tbody>${S.logs.map((l,i)=>({type:"log",l,i,d:l.d||"",bab:l.bab||"-",n:l.n||"",t:l.t||"",dl:l.dl||"",st:l.st||"Belum dikerjakan",f:l.f||""})).concat(S.rev.map((r,i)=>({type:"rev",l:r,i,d:r.d||"",bab:r.bab||"-",n:"Revisi: "+(r.n||""),t:"",dl:r.dl||"",st:r.st||"Belum dikerjakan",f:r.f||""}))).sort((a,b)=>String(b.d).localeCompare(String(a.d))).map(x=>{const isLog=x.type=="log",l=x.l,i=x.i;return `<tr><td>${esc(x.d||"-")}</td><td>${esc(x.bab)}</td><td>${esc(x.n)}${isLog&&l.tg===false?`<br><button class="ic" style="font-size:13px;padding:0;color:var(--er)" onclick="rt(${i})">${I("alert",14)} Gagal terkirim, kirim ulang</button>`:""}</td><td>${esc(x.t||"-")}</td><td>${esc(x.dl||"-")}</td><td>${isLog?`<select aria-label="Status revisi" onchange="ls(${i},this.value)">${RST.map(o=>`<option ${x.st==o?"selected":""}>${o}</option>`).join("")}</select>`:`<select aria-label="Status revisi" onchange="rst(${i},this.value)">${RST.map(o=>`<option ${x.st==o?"selected":""}>${o}</option>`).join("")}</select>`}${(l.h||[]).length?`<details><summary class="mu" style="font-size:12px">Riwayat (${l.h.length})</summary>${l.h.slice().reverse().map(h=>`<small>${fdt(h[0])}: ${esc(h[1])}</small>`).join("<br>")}</details>`:""}</td><td>${x.f?`<span class="chip g fi">${I("clip")}${esc(x.f)}</span><br><small class="mu">terkirim ke Telegram</small><br>`:""}${isLog?`<label class="up${x.f?" s":""}${UP==i?" busy":""}">${UP==i?"Mengirim…":x.f?I("refresh")+" Ganti":I("upload")+" Upload hasil"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="up(${i},this.files[0])"></label>`:`<label class="up${x.f?" s":""}${UR==i?" busy":""}">${UR==i?"Mengirim…":x.f?I("refresh")+" Ganti":I("upload")+" Upload hasil"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="ru(${i},this.files[0])"></label>`}</td><td><button class="ic" aria-label="Hapus catatan" onclick="${isLog?`dl(${i})`:`rx(${i})`}">${I("x",16)}</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class="mu">Belum ada catatan bimbingan atau revisi.</p>`}</div>`;
+const Bim=()=>{
+  const sortedLogs=S.logs.map((l,i)=>({l,i})).sort((a,b)=>String(b.l.d||"").localeCompare(String(a.l.d||"")));
+  const cards=sortedLogs.map(({l,i})=>{
+    ensureLogSubs(l);
+    const m=tm(l.id),subs=m.sub||[],doneCnt=subs.filter(z=>z.d).length,pct=subs.length?Math.round(doneCnt/subs.length*100):(S.done[l.id]?100:0);
+    const st=l.st||"Belum dikerjakan";
+    return `<div class="bim-card">
+      <div class="bim-head">
+        <div class="bim-head-left">
+          <div class="bim-title" onclick="ot('${l.id}')"><span class="code-tag">BIM</span>${esc(bimTitle(l))}</div>
+          <div class="tmeta" style="margin-top:4px">
+            ${l.dl?`<span class="chip ${parseD(l.dl)<td()&&st!="Selesai"?"l":"m"}">Deadline: ${fmtD(l.dl,true)}</span>`:""}
+            <span class="chip${subs.length&&doneCnt==subs.length?" g":""}">${doneCnt}/${subs.length} revisi selesai</span>
+            ${l.tg===false?`<button class="chip l" style="border:0;cursor:pointer" onclick="rt(${i})">${I("alert",13)} Gagal Telegram, kirim ulang</button>`:""}
+          </div>
+          ${l.n?`<p class="tdesc" style="margin-top:8px;white-space:pre-wrap">${esc(l.n)}</p>`:""}
+        </div>
+        <div class="bim-controls">
+          <select aria-label="Status bimbingan" onchange="ls(${i},this.value)">${RST.map(o=>`<option ${st==o?"selected":""}>${o}</option>`).join("")}</select>
+          <button class="ic" aria-label="Buka detail task" title="Buka detail task" onclick="ot('${l.id}')">${I("edit",18)}</button>
+          <button class="ic" aria-label="Hapus bimbingan" title="Hapus" onclick="dl(${i})">${I("x",18)}</button>
+        </div>
+      </div>
+      ${subs.length?`<div style="margin-top:8px">${bar(pct,pct==100?"ok":"")}</div>`:""}
+      <div class="bim-revs">
+        <b style="font-size:12px;color:var(--mu);letter-spacing:.04em">DAFTAR REVISI (SUBTASK)</b>
+        ${subs.length?subs.map((z,si)=>`<label class="task${z.d?" ok":""}"><input type="checkbox" ${z.d?"checked":""} onchange="tgSub('${l.id}',${si})"><span>${z.code?`<span class="code-tag">${esc(z.code)}</span>`:""}${esc(z.x)}${z.dl?`<small class="${subLate(z)?"er":"mu"}">${fmtD(z.dl,true)}${subLate(z)?" · terlambat":""}</small>`:""}</span><button class="ic" aria-label="Hapus revisi" onclick="event.preventDefault();delRevSub('${l.id}',${si})">${I("x",15)}</button></label>`).join(""):`<p class="mu" style="font-size:13px;margin:4px 0">Belum ada poin revisi.</p>`}
+        <div class="bim-add">
+          <input id="ra_${l.id}" placeholder="Tambah poin revisi baru…" onkeydown="if(event.key=='Enter')addRevSub('${l.id}')">
+          <input id="rd_${l.id}" type="date" value="${esc(l.dl||"")}" aria-label="Deadline revisi">
+          <button class="btn" style="margin:0;padding:7px 12px;font-size:13.5px" onclick="addRevSub('${l.id}')">Tambah</button>
+        </div>
+      </div>
+      <div class="bim-foot">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${l.f?`<span class="chip g fi">${I("clip")}${esc(l.f)}</span><small class="mu">terkirim ke Telegram</small>`:""}
+          <label class="up${l.f?" s":""}${UP==i?" busy":""}">${UP==i?"Mengirim…":l.f?I("refresh")+" Ganti file":I("upload")+" Upload hasil revisi"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="up(${i},this.files[0])"></label>
+        </div>
+        ${(l.h||[]).length?`<details style="margin:0"><summary class="mu" style="font-size:12.5px">Riwayat (${l.h.length})</summary><div style="margin-top:4px">${l.h.slice().reverse().map(h=>`<small style="display:block">${fdt(h[0])}: ${esc(h[1])}</small>`).join("")}</div></details>`:""}
+      </div>
+    </div>`;
+  }).join("");
+
+  const legacyRev=S.rev.length?`<div class="card"><h2>REVISI LAMA (${S.rev.length})</h2><div class="tw"><table><thead><tr><th>Bab</th><th>Catatan</th><th>Deadline</th><th>Status</th><th>Dokumen</th><th></th></tr></thead><tbody>${S.rev.map((r,i)=>`<tr><td>${esc(r.bab||"-")}</td><td>${esc(r.n||"")}</td><td>${esc(r.dl||"-")}</td><td><select aria-label="Status revisi" onchange="rst(${i},this.value)">${RST.map(o=>`<option ${(r.st||"Belum dikerjakan")==o?"selected":""}>${o}</option>`).join("")}</select></td><td>${r.f?`<span class="chip g fi">${I("clip")}${esc(r.f)}</span><br>`:""}<label class="up${r.f?" s":""}${UR==i?" busy":""}">${UR==i?"Mengirim…":r.f?I("refresh")+" Ganti":I("upload")+" Upload"}<input type="file" hidden accept=".pdf,.doc,.docx" onchange="ru(${i},this.files[0])"></label></td><td><button class="ic" aria-label="Hapus revisi" onclick="rx(${i})">${I("x",16)}</button></td></tr>`).join("")}</tbody></table></div></div>`:"";
+
+  return `<div class="card"><h2>TAMBAH CATATAN BIMBINGAN</h2><p class="mu" style="font-size:13px;margin:-4px 0 8px"><b>Tanggal bimbingan</b> otomatis menjadi <b>task</b> (muncul juga di Tugas, Dashboard & Fokus), dan tiap baris di <b>Daftar revisi</b> menjadi <b>subtask</b>-nya.</p><div class="split"><div><label class="field-label" for="bd">Tanggal bimbingan (judul task)</label><input id="bd" type="date" value="${iso(td())}"><label class="field-label" for="bb">Bab yang dibahas (opsional)</label><select id="bb"><option value="">Umum / tidak terkait bab tertentu</option>${BAB.map(b=>`<option>${b}</option>`).join("")}</select><label class="field-label" for="bdeadline">Deadline revisi (opsional)</label><input id="bdeadline" type="date"><label class="field-label" for="bn">Catatan atau arahan pembimbing</label><textarea id="bn" placeholder="Tuliskan catatan atau arahan dari pembimbing"></textarea></div><div><label class="field-label" for="bt">Daftar revisi / tindak lanjut (1 baris = 1 subtask)</label><textarea id="bt" placeholder="Contoh:&#10;- Perbaiki latar belakang paragraf 2&#10;- Tambah sitasi CASIA v2&#10;- Rapikan diagram alur CRISP-DM" style="min-height:200px"></textarea><p class="mu" style="font-size:12.5px">Tanda <code>-</code>, <code>*</code>, atau nomor di awal baris otomatis dirapikan. Kamu juga bisa menambah poin revisi kapan saja setelah disimpan.</p></div></div><button class="btn" onclick="al()">Simpan bimbingan</button><p id="bm" class="mu">Tersimpan di riwayat bimbingan dan tersinkron ke tab Tugas.</p></div>
+  <div class="card"><h2>RIWAYAT BIMBINGAN (${S.logs.length})</h2>${cards||`<p class="mu">Belum ada catatan bimbingan.</p>`}</div>`+legacyRev;
+};
 
 const PL=(v,cur,o)=>`<div class="pills">${o.map(x=>`<button class="${cur==x[0]?"on":""}" onclick="${v}=${typeof x[0]=="string"?`'${x[0]}'`:x[0]};draw()">${x[1]}</button>`).join("")}</div>`;
 const RS={ds:{t:"Dataset",c:[["n","Nama dataset"],["j","Jumlah citra","number"],["l","Label"],["s","Split train/val/test"]]},ex:{t:"Eksperimen",c:[["n","Nama eksperimen"],["m","Model"],["k","Konfigurasi"],["acc","Acc %","number"],["f1","F1 %","number"],["far","FAR %","number"],["frr","FRR %","number"]]},nt:{t:"Catatan riset",c:[["n","Judul"],["x","Metodologi dan hasil pengujian","area"]]}};
@@ -520,8 +615,10 @@ function tgSub(tid,i){
   z.d=!z.d;
   if(z.d&&!S.done[tid]&&m.st!="doing")m.st="doing";
   const allDone=(m.sub||[]).length>0&&(m.sub||[]).every(s=>s.d);
-  if(allDone){S.done[tid]=true;S.at[tid]=iso(td());m.st="done";vst(tid)}
-  else if(!z.d&&S.done[tid]){S.done[tid]=false;delete S.at[tid];m.st="doing";vst(tid)}
+  if(allDone){S.done[tid]=true;S.at[tid]=iso(td());m.st="done"}
+  else if(!z.d&&S.done[tid]){S.done[tid]=false;delete S.at[tid];m.st="doing"}
+  else if(!allDone&&!S.done[tid]&&(m.sub||[]).every(s=>!s.d)&&vfind(tid)){m.st="todo"}
+  vst(tid);
   lg((z.d?"Subtask selesai: ":"Subtask dibuka: ")+(z.code?z.code+" ":"")+z.x);
   save();draw();
 }
@@ -530,12 +627,40 @@ function tu(k,v){tm(tsk)[k]=v;if(k=="dl")vdl(tsk);lg("Ubah "+k+" tugas");save();
 function sa(){
   const v=$("#sx").value.trim();if(!v)return;
   const dl=$("#sdl")?$("#sdl").value:"";
-  const m=tm(tsk);(m.sub=m.sub||[]).push({code:"",x:v,d:false,ds:"",dl});
+  const m=tm(tsk),logObj=S.logs.find(l=>l.id==tsk);
+  const sub={code:logObj?"R"+((m.sub||[]).length+1):"",x:v,d:false,ds:"",dl:dl||(logObj?logObj.dl||"":"")};
+  (m.sub=m.sub||[]).push(sub);
+  if(logObj){syncLogTextFromSubs(logObj);if(S.done[tsk]){S.done[tsk]=false;delete S.at[tsk];m.st="doing";vst(tsk)}}
   lg("Tambah subtask: "+v);save();draw();
 }
-const tr=i=>{const z=tm(tsk).sub[i];if(z)lg("Hapus subtask: "+z.x);tm(tsk).sub.splice(i,1);save();draw()};
+const tr=i=>{
+  const m=tm(tsk),z=m.sub[i];if(z)lg("Hapus subtask: "+z.x);m.sub.splice(i,1);
+  const logObj=S.logs.find(l=>l.id==tsk);
+  if(logObj){renumberRevSubs(m.sub);syncLogTextFromSubs(logObj)}
+  save();draw();
+};
+function addRevSub(logId){
+  const el=$("#ra_"+logId),del=$("#rd_"+logId);if(!el)return;
+  const v=el.value.trim();if(!v)return;
+  const l=S.logs.find(o=>o.id==logId);if(!l)return;
+  ensureLogSubs(l);
+  const m=tm(logId),dl=(del&&del.value)||l.dl||"";
+  m.sub.push({code:"R"+(m.sub.length+1),x:v,d:false,ds:"",dl});
+  syncLogTextFromSubs(l);
+  if(S.done[logId]){S.done[logId]=false;delete S.at[logId];m.st="doing";vst(logId)}
+  (l.h=l.h||[]).push([new Date().toISOString(),"Tambah revisi: "+v]);
+  lg("Tambah revisi "+bimTitle(l)+": "+v);save();draw();
+}
+function delRevSub(logId,i){
+  const l=S.logs.find(o=>o.id==logId);if(!l)return;
+  const m=tm(logId),z=(m.sub||[])[i];if(!z)return;
+  m.sub.splice(i,1);renumberRevSubs(m.sub);syncLogTextFromSubs(l);
+  const allDone=m.sub.length>0&&m.sub.every(s=>s.d);
+  if(allDone){S.done[logId]=true;S.at[logId]=iso(td());m.st="done";vst(logId)}
+  lg("Hapus revisi: "+z.x);save();draw();
+}
 const TS=()=>{
-  const x=all().find(y=>y.id==tsk),m=tm(tsk);if(!x){tsk=null;return""}
+  const x=all().find(y=>y.id==tsk);if(!x){tsk=null;return""}const m=tm(tsk);
   const ph=pinfo(x.f),ss=subStats(x);
   return `<div class="ov" onclick="if(event.target===this){tsk=null;draw()}"><div class="sheet" role="dialog" aria-label="Detail tugas">
     <div class="row" style="margin:0 0 6px;align-items:flex-start">
@@ -705,9 +830,15 @@ async function send(h,body){
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Gagal ("+r.status+")");
 }
 async function al(){
-  const n=$("#bn").value.trim(),t=$("#bt").value.trim();if(!n&&!t){setm("Isi catatan atau tindak lanjut dulu.",1);return}
-  const row={id:uid(),d:$("#bd").value,bab:$("#bb").value,dl:$("#bdeadline").value,n:n||"Tidak ada catatan tambahan",t:t||"Belum ada tindak lanjut",st:"Belum dikerjakan",f:"",tg:true,h:[[new Date().toISOString(),"Catatan dibuat"]]};
-  S.logs.unshift(row);syncRev(row);lg("Bimbingan dan revisi "+row.d);save();draw();
+  const n=$("#bn").value.trim(),tRaw=$("#bt").value.trim();if(!n&&!tRaw){setm("Isi catatan atau daftar revisi dulu.",1);return}
+  const d=$("#bd").value||iso(td()),bab=$("#bb").value,dl=$("#bdeadline").value||"";
+  const subs=parseRevLines(tRaw,dl);
+  const tSummary=subs.length?subs.map((z,i)=>(i+1)+". "+z.x).join("\n"):"Belum ada tindak lanjut";
+  const row={id:uid(),d,bab,dl,n:n||"Tidak ada catatan tambahan",t:tSummary,st:"Belum dikerjakan",f:"",tg:true,h:[[new Date().toISOString(),"Catatan dibuat ("+subs.length+" revisi)"]]};
+  S.logs.unshift(row);
+  S.done[row.id]=false;
+  S.tm[row.id]={st:"todo",dl,sub:subs};
+  lg("Bimbingan "+fmtD(d,true)+" ("+subs.length+" revisi)");save();draw();
   try{await send({mode:"note",d:row.d,n:(row.bab?row.bab+" — ":"")+row.n,t:row.t+(row.dl?" | Deadline: "+row.dl:"")})}
   catch(e){row.tg=false;save();draw();setm("Catatan tersimpan, tapi gagal kirim ke Telegram: "+e.message,1)}
 }
@@ -716,7 +847,7 @@ function rst(i,v){const r=S.rev[i];r.h.push([new Date().toISOString(),"Status: "
 async function rt(i){const l=S.logs[i];try{await send({mode:"note",d:l.d,n:(l.bab?l.bab+" — ":"")+l.n,t:l.t+(l.dl?" | Deadline: "+l.dl:"")});l.tg=true;save();draw()}catch(e){setm("Gagal kirim: "+e.message,1)}}
 async function up(i,f){if(!f)return;if(f.size>MB*1048576){setm("Berkas "+(f.size/1048576).toFixed(1)+" MB, melebihi batas "+MB+" MB. Kompres dulu atau pecah per bab.",1);return}const l=S.logs[i];UP=i;draw();try{await send({mode:"draft",d:l.d,n:l.n,name:f.name},f);l.f=f.name;UP=-1;lg("Upload draft: "+f.name);save();draw()}catch(e){UP=-1;draw();setm("Gagal kirim draft: "+e.message,1)}}
 async function ru(i,f){if(!f)return;if(f.size>MB*1048576){setm("Berkas melebihi "+MB+" MB.",1);return}const r=S.rev[i];UR=i;draw();try{await send({mode:"draft",d:iso(td()),n:"Hasil revisi "+r.bab+": "+r.n,name:f.name},f);r.f=f.name;r.h.push([new Date().toISOString(),"Lampiran: "+f.name]);lg("Lampiran revisi "+r.bab+": "+f.name);UR=-1;save();draw()}catch(e){UR=-1;draw();setm("Gagal kirim: "+e.message,1)}}
-function cleanId(id){if(!id)return;delete S.done[id];delete S.at[id];delete S.tm[id]}
+function cleanId(id){if(!id)return;if(tsk==id)tsk=null;delete S.done[id];delete S.at[id];delete S.tm[id]}
 function dl(i){const l=S.logs[i];if(l)cleanId(l.id);S.logs.splice(i,1);lg("Hapus bimbingan "+(l?l.d:""));save();draw()}
 function rx(i){const r=S.rev[i];if(r)cleanId(r.id);S.rev.splice(i,1);lg("Hapus revisi "+(r?r.bab:""));save();draw()}
 
@@ -730,7 +861,8 @@ function ex(){
 function applyStateJson(data){
   if(!data||typeof data!=="object")return false;
   S=normState(data);
-  (S.logs||[]).concat(S.rev||[]).forEach(syncRev);
+  (S.logs||[]).forEach(l=>{ensureLogSubs(l);syncRev(l)});
+  (S.rev||[]).forEach(syncRev);
   save();draw();return true;
 }
 window.applyStateJson=applyStateJson;
