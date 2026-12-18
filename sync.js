@@ -15,14 +15,49 @@
   const headers = k => ({ "x-app-key": k });
 
   async function push() {
-    const k = gk(); if (!k || !dirty) return;
-    try {
-      const r = await fetch("/api/state", { method: "PUT", headers: { "x-app-key": k, "content-type": "application/json" }, body: JSON.stringify(S) });
-      if (r.status === 401) { showLock("PIN sudah berubah, masuk lagi"); return; }
-      if (!r.ok) throw 0;
-      dirty = false; last = sig(); sy("Tersimpan");
-    } catch (e) { sy("Belum tersinkron"); }
+  const k = gk();
+  if (!k || !dirty) return;
+
+  // Simpan snapshot data sebelum dikirim ke server.
+  const snapshot = JSON.stringify(S);
+  const snapshotSig = sig();
+
+  try {
+    const r = await fetch("/api/state", {
+      method: "PUT",
+      headers: {
+        "x-app-key": k,
+        "content-type": "application/json"
+      },
+      body: snapshot
+    });
+
+    if (r.status === 401) {
+      showLock("PIN sudah berubah, masuk lagi");
+      return;
+    }
+
+    if (!r.ok) throw new Error("HTTP " + r.status);
+
+    // Pastikan tidak ada perubahan baru selama proses upload.
+    if (sig() === snapshotSig) {
+      dirty = false;
+      last = snapshotSig;
+      sy("Tersimpan");
+    } else {
+      // Ada perubahan baru, jadwalkan sinkronisasi ulang.
+      dirty = true;
+      sy("Ada perubahan baru, menunggu sinkronisasi…");
+
+      clearTimeout(timer);
+      timer = setTimeout(push, 1000);
+    }
+
+  } catch (e) {
+    dirty = true;
+    sy("Belum tersinkron");
   }
+}
   async function pull() {
     const k = gk(); if (!k) return;
     try {
