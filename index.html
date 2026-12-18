@@ -265,9 +265,12 @@ const ensureLogSubs=l=>{
   let changed=false;
   if(!l.id){l.id=uid();changed=true}
   const m=tm(l.id);
-  if(!Array.isArray(m.sub)){
-    m.sub=parseRevLines(l.t,l.dl||"");
-    changed=true;
+  // Migrasikan revisi lama jika subtask belum pernah dibuat atau masih kosong.
+  // Placeholder berarti semua revisi memang sudah dihapus, jadi jangan dipulihkan.
+  if(!Array.isArray(m.sub) || (m.sub.length===0 && String(l.t||"").trim() && String(l.t||"").trim()!=="Belum ada tindak lanjut")){
+    const parsed=parseRevLines(l.t,l.dl||"");
+    if(parsed.length){m.sub=parsed;changed=true;}
+    else if(!Array.isArray(m.sub)){m.sub=[];changed=true;}
   }
   return changed;
 };
@@ -528,17 +531,22 @@ const Bim=()=>{
   const cards=sortedLogs.map(({l,i})=>{
     ensureLogSubs(l);
     const m=tm(l.id),subs=m.sub||[],doneCnt=subs.filter(z=>z.d).length,pct=subs.length?Math.round(doneCnt/subs.length*100):(S.done[l.id]?100:0);
-    const st=l.st||"Belum dikerjakan";
+    const st=S.done[l.id]?"Selesai":(m.st==="doing"?"Dikerjakan":(l.st==="Perlu revisi ulang"?"Perlu revisi ulang":"Belum dikerjakan"));
     return `<div class="bim-card">
       <div class="bim-head">
         <div class="bim-head-left">
-          <div class="bim-title" onclick="ot('${l.id}')"><span class="code-tag">BIM</span>${esc(bimTitle(l))}</div>
+          <div style="display:flex;align-items:flex-start;gap:10px">
+            <input type="checkbox" ${S.done[l.id]?"checked":""} onchange="tg('${l.id}')" aria-label="Tandai bimbingan selesai" style="width:19px;height:19px;flex:none;margin:3px 0 0;accent-color:var(--ac)">
+            <div style="min-width:0;flex:1">
+              <div class="bim-title" onclick="ot('${l.id}')"><span class="code-tag">BIM</span>${esc(bimTitle(l))}</div>
           <div class="tmeta" style="margin-top:4px">
             ${l.dl?`<span class="chip ${parseD(l.dl)<td()&&st!="Selesai"?"l":"m"}">Deadline: ${fmtD(l.dl,true)}</span>`:""}
             <span class="chip${subs.length&&doneCnt==subs.length?" g":""}">${doneCnt}/${subs.length} revisi selesai</span>
             ${l.tg===false?`<button class="chip l" style="border:0;cursor:pointer" onclick="rt(${i})">${I("alert",13)} Gagal Telegram, kirim ulang</button>`:""}
           </div>
           ${l.n?`<p class="tdesc" style="margin-top:8px;white-space:pre-wrap">${esc(l.n)}</p>`:""}
+            </div>
+          </div>
         </div>
         <div class="bim-controls">
           <select aria-label="Status bimbingan" onchange="ls(${i},this.value)">${RST.map(o=>`<option ${st==o?"selected":""}>${o}</option>`).join("")}</select>
