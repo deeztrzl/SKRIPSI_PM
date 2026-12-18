@@ -90,6 +90,11 @@ td{padding:10px 8px;border-bottom:1px solid var(--bd);vertical-align:top}td:nth-
 @media(max-width:650px){.kb{grid-template-columns:repeat(3,minmax(82vw,1fr))}.top .in{gap:8px}.top nav{order:3}.settings-wrap{margin-left:auto}}
 td details{margin:0}td select{min-width:150px}
 button:disabled{opacity:.45;cursor:not-allowed}
+/* layout selebar layar, rapat ke tepi */
+.top .in{max-width:none;margin:0;padding:10px clamp(14px,2vw,28px)}
+@media(min-width:860px){.top .in{flex-wrap:nowrap}.top nav{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.top nav::-webkit-scrollbar{display:none}}
+main{max-width:none;padding-left:clamp(14px,2vw,28px);padding-right:clamp(14px,2vw,28px)}
+#search-area{max-width:none;padding:0 clamp(14px,2vw,28px)}
 </style></head>
 <body><header class="top" id="hd"></header><div id="search-area"><input id="q" type="search" placeholder="Cari tugas, draft, referensi..." aria-label="Cari" oninput="q=this.value;dA()"></div><main id="app"></main><div id="sh"></div>
 <script>
